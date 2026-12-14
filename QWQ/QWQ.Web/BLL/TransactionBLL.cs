@@ -25,6 +25,16 @@ namespace QWQ.Web.BLL
         }
 
         /// <summary>
+        /// 取得使用者啟用中的交易類別
+        /// </summary>
+        /// <param name="userId">使用者 ID</param>
+        /// <returns>交易類別清單</returns>
+        public List<TransactionCategory> GetCategoriesByUserId(int userId)
+        {
+            return transactionDAL.GetCategoriesByUserId(userId);
+        }
+
+        /// <summary>
         /// 取得指定交易編輯資料
         /// </summary>
         /// <param name="transactionId">交易 ID</param>
@@ -45,7 +55,7 @@ namespace QWQ.Web.BLL
                 TransactionType = transaction.TransactionType,
                 Title = transaction.Title,
                 Amount = transaction.Amount,
-                CategoryName = transaction.CategoryName,
+                CategoryId = transaction.CategoryId,
                 TransactionDate = transaction.TransactionDate.Date,
                 Note = transaction.Note
             };
@@ -72,14 +82,20 @@ namespace QWQ.Web.BLL
                 return "找不到資產或資產已停用";
             }
 
+            TransactionCategory? category = transactionDAL.GetCategoryById(transactionVM.CategoryId, userId);
+            if (category == null || category.TransactionType != transactionVM.TransactionType)
+            {
+                return "交易類別不正確或已停用";
+            }
+
             Transaction transaction = new Transaction
             {
                 UserId = userId,
                 WalletId = transactionVM.WalletId,
+                CategoryId = transactionVM.CategoryId,
                 TransactionType = transactionVM.TransactionType,
                 Title = transactionVM.Title.Trim(),
                 Amount = transactionVM.Amount,
-                CategoryName = transactionVM.CategoryName.Trim(),
                 TransactionDate = transactionVM.TransactionDate!.Value.Date,
                 Note = string.IsNullOrWhiteSpace(transactionVM.Note) ? null : transactionVM.Note.Trim()
             };
@@ -123,11 +139,17 @@ namespace QWQ.Web.BLL
                 return "找不到資產或資產已停用";
             }
 
+            TransactionCategory? category = transactionDAL.GetCategoryById(transactionVM.CategoryId, userId);
+            if (category == null || category.TransactionType != transactionVM.TransactionType)
+            {
+                return "交易類別不正確或已停用";
+            }
+
             transaction.WalletId = transactionVM.WalletId;
+            transaction.CategoryId = transactionVM.CategoryId;
             transaction.TransactionType = transactionVM.TransactionType;
             transaction.Title = transactionVM.Title.Trim();
             transaction.Amount = transactionVM.Amount;
-            transaction.CategoryName = transactionVM.CategoryName.Trim();
             transaction.TransactionDate = transactionVM.TransactionDate!.Value.Date;
             transaction.Note = string.IsNullOrWhiteSpace(transactionVM.Note) ? null : transactionVM.Note.Trim();
 

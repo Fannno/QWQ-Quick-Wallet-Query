@@ -13,6 +13,21 @@ namespace QWQ.Web.DAL
         List<TransactionListItemViewModel> GetTransactionsByUserId(int userId);
 
         /// <summary>
+        /// 取得使用者啟用中的交易類別
+        /// </summary>
+        /// <param name="userId">使用者 ID</param>
+        /// <returns>交易類別清單</returns>
+        List<TransactionCategory> GetCategoriesByUserId(int userId);
+
+        /// <summary>
+        /// 取得指定交易類別
+        /// </summary>
+        /// <param name="categoryId">類別 ID</param>
+        /// <param name="userId">使用者 ID</param>
+        /// <returns>交易類別資料</returns>
+        TransactionCategory? GetCategoryById(int categoryId, int userId);
+
+        /// <summary>
         /// 取得指定交易
         /// </summary>
         /// <param name="transactionId">交易 ID</param>

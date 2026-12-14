@@ -41,12 +41,12 @@ namespace QWQ.Web.ViewModels.Transaction
         public decimal Amount { get; set; }
 
         /// <summary>
-        /// 交易類別
+        /// 交易類別 ID
         /// </summary>
-        [Required(ErrorMessage = "請輸入交易類別")]
-        [MaxLength(30)]
+        [Required(ErrorMessage = "請選擇交易類別")]
+        [Range(1, int.MaxValue, ErrorMessage = "請選擇有效交易類別")]
         [Display(Name = "交易類別")]
-        public string CategoryName { get; set; } = "";
+        public int CategoryId { get; set; }
 
         /// <summary>
         /// 交易日期
@@ -67,5 +67,10 @@ namespace QWQ.Web.ViewModels.Transaction
         /// 可選擇的資產清單
         /// </summary>
         public List<SelectListItem> WalletOptions { get; set; } = new List<SelectListItem>();
+
+        /// <summary>
+        /// 可選擇的交易類別清單
+        /// </summary>
+        public List<SelectListItem> CategoryOptions { get; set; } = new List<SelectListItem>();
     }
 }

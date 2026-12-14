@@ -1,6 +1,7 @@
 ﻿using QWQ.Web.Models;
 using Microsoft.Data.SqlClient;
 using System.Data;
+using System.Transactions;
 
 namespace QWQ.Web.DAL
 {
@@ -28,23 +29,73 @@ namespace QWQ.Web.DAL
         public void CreateUser(User user)
         {
             string sql = @"INSERT INTO Users
-                         ( 
-                            UserName, Email, PasswordHash
-                         )
-                         VALUES
-                         (
-                            @UserName, @Email, @PasswordHash
-                         )";
+                            (
+                                UserName, Email, PasswordHash
+                            )
+                            VALUES
+                            (
+                                @UserName, @Email, @PasswordHash
+                            );
+
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            string categorySql = @"INSERT INTO TransactionCategories
+                                    (
+                                        UserId, CategoryName, TransactionType, IsActive, SortOrder
+                                    )
+                                    SELECT
+                                        @UserId, CategoryName, TransactionType, IsActive, SortOrder
+                                    FROM TransactionCategoryTemplates
+                                    WHERE IsActive = 1;
+
+                                    SELECT @@ROWCOUNT; ";
+
+            string templateCountSql = @"SELECT COUNT(*)
+                                        FROM TransactionCategoryTemplates
+                                        WHERE IsActive = 1;";
+
             using (SqlConnection conn = new SqlConnection(GetDBConnectionString()))
             {
                 conn.Open();
-                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                using (SqlTransaction transaction = conn.BeginTransaction())
                 {
-                    cmd.Parameters.AddWithValue("@UserName", user.UserName);
-                    cmd.Parameters.AddWithValue("@Email", user.Email);
-                    cmd.Parameters.AddWithValue("@PasswordHash", user.PasswordHash);
+                    try
+                    {
+                        int userId;
+                        using (SqlCommand cmd = new SqlCommand(sql, conn, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@UserName", user.UserName);
+                            cmd.Parameters.AddWithValue("@Email", user.Email);
+                            cmd.Parameters.AddWithValue("@PasswordHash", user.PasswordHash);
 
-                    cmd.ExecuteNonQuery();
+                            userId = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        int copiedCount;
+                        using (SqlCommand cmd = new SqlCommand(categorySql, conn, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@UserId", userId);
+
+                            copiedCount = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        int templateCount;
+                        using (SqlCommand cmd = new SqlCommand(templateCountSql, conn, transaction))
+                        {
+                            templateCount = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        if (copiedCount == 0 || copiedCount != templateCount)
+                        {
+                            throw new Exception("預設交易類別資料不完整，無法建立使用者。");
+                        }
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
         }

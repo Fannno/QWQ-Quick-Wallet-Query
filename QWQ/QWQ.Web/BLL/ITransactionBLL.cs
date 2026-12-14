@@ -1,4 +1,5 @@
 ﻿using QWQ.Web.ViewModels.Transaction;
+using QWQ.Web.Models;
 
 namespace QWQ.Web.BLL
 {
@@ -10,6 +11,13 @@ namespace QWQ.Web.BLL
         /// <param name="userId">使用者 ID</param>
         /// <returns>交易紀錄清單</returns>
         List<TransactionListItemViewModel> GetTransactionsByUserId(int userId);
+
+        /// <summary>
+        /// 取得使用者啟用中的交易類別
+        /// </summary>
+        /// <param name="userId">使用者 ID</param>
+        /// <returns>交易類別清單</returns>
+        List<TransactionCategory> GetCategoriesByUserId(int userId);
 
         /// <summary>
         /// 取得指定交易編輯資料

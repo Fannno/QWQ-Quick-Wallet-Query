@@ -47,11 +47,9 @@
                 </div>
 
                 <div class="mb-3">
-                    @Html.LabelFor(model => model.CategoryName, new { @class = "form-label" })
-                    <select id="CategoryName" name="CategoryName" class="form-select">
-                        <option value="">請選擇交易類別</option>
-                    </select>
-                    @Html.ValidationMessageFor(model => model.CategoryName, "", new { @class = "text-danger" })
+                    @Html.LabelFor(model => model.CategoryId, new { @class = "form-label" })
+                    @Html.DropDownListFor(model => model.CategoryId, Model.CategoryOptions, "請選擇交易類別", new { @class = "form-select", id = "CategoryId" })
+                    @Html.ValidationMessageFor(model => model.CategoryId, "", new { @class = "text-danger" })
                 </div>
 
                 <div class="mb-3">
@@ -78,39 +76,38 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        const categories = {
-            Income: ["薪資", "獎金", "生活費", "兼職收入", "投資收益", "其他收入"],
-            Expense: ["餐飲", "交通", "購物", "娛樂", "生活用品", "房租／住宿", "水電瓦斯", "醫療", "教育", "其他支出"]
-        };
-
         const typeSelect = document.getElementById("TransactionType");
-        const categorySelect = document.getElementById("CategoryName");
-        let savedCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryName));
+        const categorySelect = document.getElementById("CategoryId");
 
         function updateCategories() {
             const type = typeSelect.value;
-            const currentCategory = categorySelect.value || savedCategory;
-            const options = categories[type] || [];
+            const groups = categorySelect.querySelectorAll("optgroup");
+            const currentCategory = categorySelect.value;
+            let isCategoryAvailable = false;
 
-            categorySelect.innerHTML = '<option value="">請選擇交易類別</option>';
-
-            if (currentCategory && !options.includes(currentCategory)) {
-                options.push(currentCategory);
+            if (!type) {
+                categorySelect.disabled = true;
+                categorySelect.value = "";
+                groups.forEach(group => group.hidden = true);
+                return;
             }
 
-            options.forEach(category => {
-                const option = new Option(category, category);
-                option.selected = category === currentCategory;
-                categorySelect.add(option);
+            categorySelect.disabled = false;
+            const groupName = type === "Income" ? "收入" : "支出";
+
+            groups.forEach(group => {
+                group.hidden = group.label !== groupName;
+                if (group.label === groupName) {
+                    group.querySelectorAll("option").forEach(option => {
+                        if (option.value === currentCategory) isCategoryAvailable = true;
+                    });
+                }
             });
+
+            if (!isCategoryAvailable) categorySelect.value = "";
         }
 
-       typeSelect.addEventListener("change", () => {
-            savedCategory = "";
-            categorySelect.value = "";
-            updateCategories();
-        });
-
+        typeSelect.addEventListener("change", updateCategories);
         updateCategories();
     </script>
 }

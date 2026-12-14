@@ -47,13 +47,20 @@ namespace QWQ.Web.Controllers
 
             int userId = Convert.ToInt32(userIdValue);
             TransactionEditorViewModel transactionVM = new TransactionEditorViewModel();
-            SetWalletOptions(transactionVM, userId);
+            SetFormOptions(transactionVM, userId);
 
             if (transactionVM.WalletOptions.Count == 0)
             {
                 TempData["ErrorMessage"] = "請先建立啟用中的資產";
                 return RedirectToAction("Overview", "Wallet");
             }
+
+            if (transactionVM.CategoryOptions.Count == 0)
+            {
+                TempData["ErrorMessage"] = "目前沒有可使用的交易類別";
+                return RedirectToAction("Overview");
+            }
+
             return View("Editor", transactionVM);
         }
 
@@ -74,7 +81,7 @@ namespace QWQ.Web.Controllers
             int userId = Convert.ToInt32(userIdValue);
             if (!ModelState.IsValid)
             {
-                SetWalletOptions(transactionVM, userId);
+                SetFormOptions(transactionVM, userId);
                 return View("Editor", transactionVM);
             }
 
@@ -82,7 +89,7 @@ namespace QWQ.Web.Controllers
             if (!string.IsNullOrEmpty(result))
             {
                 ModelState.AddModelError("", result);
-                SetWalletOptions(transactionVM, userId);
+                SetFormOptions(transactionVM, userId);
                 return View("Editor", transactionVM);
             }
 
@@ -109,7 +116,7 @@ namespace QWQ.Web.Controllers
                 return RedirectToAction("Overview");
             }
 
-            SetWalletOptions(transactionVM, userId);
+            SetFormOptions(transactionVM, userId);
             return View("Editor", transactionVM);
         }
 
@@ -130,7 +137,7 @@ namespace QWQ.Web.Controllers
             int userId = Convert.ToInt32(userIdValue);
             if (!ModelState.IsValid)
             {
-                SetWalletOptions(transactionVM, userId);
+                SetFormOptions(transactionVM, userId);
                 return View("Editor", transactionVM);
             }
 
@@ -138,7 +145,7 @@ namespace QWQ.Web.Controllers
             if (!string.IsNullOrEmpty(result))
             {
                 ModelState.AddModelError("", result);
-                SetWalletOptions(transactionVM, userId);
+                SetFormOptions(transactionVM, userId);
                 return View("Editor", transactionVM);
             }
 
@@ -174,17 +181,28 @@ namespace QWQ.Web.Controllers
         }
 
         /// <summary>
-        /// 設定可選擇的啟用中資產
+        /// 設定表單可選擇的資產與交易類別
         /// </summary>
         /// <param name="transactionVM">交易表單資料</param>
         /// <param name="userId">使用者 ID</param>
-        private void SetWalletOptions(TransactionEditorViewModel transactionVM, int userId)
+        private void SetFormOptions(TransactionEditorViewModel transactionVM, int userId)
         {
             transactionVM.WalletOptions = walletBLL.GetWalletsByUserId(userId).Select(wallet => new SelectListItem
             {
                 Text = wallet.WalletName,
                 Value = wallet.WalletId.ToString(),
                 Selected = wallet.WalletId == transactionVM.WalletId
+            }).ToList();
+
+            var incomeGroup = new SelectListGroup { Name = "收入" };
+            var expenseGroup = new SelectListGroup { Name = "支出" };
+
+            transactionVM.CategoryOptions = transactionBLL.GetCategoriesByUserId(userId).Select(category => new SelectListItem
+            {
+                Text = category.CategoryName,
+                Value = category.CategoryId.ToString(),
+                Group = category.TransactionType == "Income" ? incomeGroup : expenseGroup,
+                Selected = category.CategoryId == transactionVM.CategoryId
             }).ToList();
         }
     }
