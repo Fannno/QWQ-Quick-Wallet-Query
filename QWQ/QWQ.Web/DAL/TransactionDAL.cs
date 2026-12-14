@@ -219,6 +219,181 @@ namespace QWQ.Web.DAL
         }
 
         /// <summary>
+        /// 取得使用者的所有交易類別（包含停用）
+        /// </summary>
+        /// <param name="userId">使用者 ID</param>
+        /// <returns>交易類別清單</returns>
+        public List<TransactionCategory> GetAllCategoriesByUserId(int userId)
+        {
+            DataTable dt = new DataTable();
+            string sql = @"SELECT
+                                CategoryId, UserId, CategoryName, TransactionType,
+                                IsActive, SortOrder, CreatedAt, UpdatedAt
+                           FROM TransactionCategories
+                           WHERE UserId = @UserId
+                           ORDER BY TransactionType, SortOrder, CategoryId";
+
+            using (SqlConnection conn = new SqlConnection(this.GetDBConnectionString()))
+            {
+                conn.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@UserId", userId);
+
+                    SqlDataAdapter adapter = new SqlDataAdapter(cmd);
+                    adapter.Fill(dt);
+                }
+            }
+
+            List<TransactionCategory> categoryList = new List<TransactionCategory>();
+            foreach (DataRow row in dt.Rows)
+            {
+                TransactionCategory category = new TransactionCategory
+                {
+                    CategoryId = Convert.ToInt32(row["CategoryId"]),
+                    UserId = Convert.ToInt32(row["UserId"]),
+                    CategoryName = row["CategoryName"].ToString(),
+                    TransactionType = row["TransactionType"].ToString(),
+                    IsActive = Convert.ToBoolean(row["IsActive"]),
+                    SortOrder = Convert.ToInt32(row["SortOrder"]),
+                    CreatedAt = Convert.ToDateTime(row["CreatedAt"]),
+                    UpdatedAt = row["UpdatedAt"] == DBNull.Value ? null : Convert.ToDateTime(row["UpdatedAt"])
+                };
+                categoryList.Add(category);
+            }
+            return categoryList;
+        }
+
+        /// <summary>
+        /// 檢查交易類別名稱是否重複
+        /// </summary>
+        /// <param name="userId">使用者 ID</param>
+        /// <param name="categoryName">類別名稱</param>
+        /// <param name="transactionType">交易類型</param>
+        /// <param name="categoryId">排除的類別 ID</param>
+        /// <returns>是否重複</returns>
+        public bool IsCategoryNameExists(int userId, string categoryName, string transactionType, int? categoryId = null)
+        {
+            string sql = @"SELECT COUNT(*)
+                           FROM TransactionCategories
+                           WHERE UserId = @UserId
+                             AND CategoryName = @CategoryName
+                             AND TransactionType = @TransactionType
+                             AND (@CategoryId IS NULL OR CategoryId <> @CategoryId)";
+
+            using (SqlConnection conn = new SqlConnection(this.GetDBConnectionString()))
+            {
+                conn.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@UserId", userId);
+                    cmd.Parameters.AddWithValue("@CategoryName", categoryName);
+                    cmd.Parameters.AddWithValue("@TransactionType", transactionType);
+                    cmd.Parameters.AddWithValue("@CategoryId", (object?)categoryId ?? DBNull.Value);
+
+                    return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 新增交易類別
+        /// </summary>
+        /// <param name="category">交易類別資料</param>
+        /// <returns>是否新增成功</returns>
+        public bool CreateCategory(TransactionCategory category)
+        {
+            string sql = @"INSERT INTO TransactionCategories
+                           (
+                               UserId, CategoryName, TransactionType, IsActive, SortOrder
+                           )
+                           VALUES
+                           (
+                               @UserId, @CategoryName, @TransactionType, 1,
+                               ISNULL(
+                                   (
+                                       SELECT MAX(SortOrder) + 1
+                                       FROM TransactionCategories
+                                       WHERE UserId = @UserId
+                                         AND TransactionType = @TransactionType
+                                   ), 0
+                               )
+                           )";
+
+            using (SqlConnection conn = new SqlConnection(this.GetDBConnectionString()))
+            {
+                conn.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@UserId", category.UserId);
+                    cmd.Parameters.AddWithValue("@CategoryName", category.CategoryName);
+                    cmd.Parameters.AddWithValue("@TransactionType", category.TransactionType);
+
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 更新交易類別名稱
+        /// </summary>
+        /// <param name="categoryId">類別 ID</param>
+        /// <param name="userId">使用者 ID</param>
+        /// <param name="categoryName">類別名稱</param>
+        /// <returns>是否更新成功</returns>
+        public bool UpdateCategoryName(int categoryId, int userId, string categoryName)
+        {
+            string sql = @"UPDATE TransactionCategories
+                           SET CategoryName = @CategoryName,
+                               UpdatedAt = GETDATE()
+                           WHERE CategoryId = @CategoryId
+                             AND UserId = @UserId
+                             AND IsActive = 1";
+
+            using (SqlConnection conn = new SqlConnection(this.GetDBConnectionString()))
+            {
+                conn.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@CategoryId", categoryId);
+                    cmd.Parameters.AddWithValue("@UserId", userId);
+                    cmd.Parameters.AddWithValue("@CategoryName", categoryName);
+
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 更新交易類別啟用狀態
+        /// </summary>
+        /// <param name="categoryId">類別 ID</param>
+        /// <param name="userId">使用者 ID</param>
+        /// <param name="isActive">是否啟用</param>
+        /// <returns>是否更新成功</returns>
+        public bool SetCategoryStatus(int categoryId, int userId, bool isActive)
+        {
+            string sql = @"UPDATE TransactionCategories
+                           SET IsActive = @IsActive,
+                               UpdatedAt = GETDATE()
+                           WHERE CategoryId = @CategoryId
+                             AND UserId = @UserId";
+
+            using (SqlConnection conn = new SqlConnection(this.GetDBConnectionString()))
+            {
+                conn.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@CategoryId", categoryId);
+                    cmd.Parameters.AddWithValue("@UserId", userId);
+                    cmd.Parameters.AddWithValue("@IsActive", isActive);
+
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        /// <summary>
         /// 新增交易
         /// </summary>
         /// <param name="transaction">交易資料</param>
