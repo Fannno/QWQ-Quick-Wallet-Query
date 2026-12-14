@@ -19,7 +19,7 @@ namespace QWQ.Web.Controllers
         /// <summary>
         /// 顯示目前使用者的交易類別
         /// </summary>
-        public IActionResult Overview()
+        public IActionResult Index()
         {
             string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdValue))
@@ -69,7 +69,7 @@ namespace QWQ.Web.Controllers
             }
 
             TempData["SuccessMessage"] = "交易類別已新增";
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>
@@ -89,7 +89,7 @@ namespace QWQ.Web.Controllers
             if (categoryVM == null)
             {
                 TempData["ErrorMessage"] = "找不到交易類別";
-                return RedirectToAction("Overview");
+                return RedirectToAction("Index");
             }
             return View("Editor", categoryVM);
         }
@@ -123,7 +123,7 @@ namespace QWQ.Web.Controllers
             }
 
             TempData["SuccessMessage"] = "交易類別已更新";
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>
@@ -151,7 +151,7 @@ namespace QWQ.Web.Controllers
             {
                 TempData["SuccessMessage"] = isActive ? "交易類別已啟用" : "交易類別已停用";
             }
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
     }
 }

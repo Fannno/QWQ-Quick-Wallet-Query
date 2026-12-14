@@ -21,7 +21,7 @@ namespace QWQ.Web.Controllers
         /// <summary>
         /// 顯示目前使用者的收支紀錄
         /// </summary>
-        public IActionResult Overview()
+        public IActionResult Index()
         {
             string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdValue))
@@ -52,13 +52,13 @@ namespace QWQ.Web.Controllers
             if (transactionVM.WalletOptions.Count == 0)
             {
                 TempData["ErrorMessage"] = "請先建立啟用中的資產";
-                return RedirectToAction("Overview", "Wallet");
+                return RedirectToAction("Index", "Wallet");
             }
 
             if (transactionVM.CategoryOptions.Count == 0)
             {
                 TempData["ErrorMessage"] = "目前沒有可使用的交易類別";
-                return RedirectToAction("Overview");
+                return RedirectToAction("Index");
             }
 
             return View("Editor", transactionVM);
@@ -94,7 +94,7 @@ namespace QWQ.Web.Controllers
             }
 
             TempData["SuccessMessage"] = "交易紀錄已新增";
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>
@@ -113,7 +113,7 @@ namespace QWQ.Web.Controllers
             TransactionEditorViewModel? transactionVM = transactionBLL.GetTransactionById(id, userId);
             if (transactionVM == null)
             {
-                return RedirectToAction("Overview");
+                return RedirectToAction("Index");
             }
 
             SetFormOptions(transactionVM, userId);
@@ -150,7 +150,7 @@ namespace QWQ.Web.Controllers
             }
 
             TempData["SuccessMessage"] = "交易紀錄已更新";
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>
@@ -177,7 +177,7 @@ namespace QWQ.Web.Controllers
             {
                 TempData["SuccessMessage"] = "交易紀錄已刪除";
             }
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>

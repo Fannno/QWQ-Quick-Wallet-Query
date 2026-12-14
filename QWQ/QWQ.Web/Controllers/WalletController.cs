@@ -16,7 +16,7 @@ namespace QWQ.Web.Controllers
         /// <summary>
         /// 顯示目前使用者的資產
         /// </summary>
-        public IActionResult Overview()
+        public IActionResult Index()
         {
             string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdValue))
@@ -63,7 +63,7 @@ namespace QWQ.Web.Controllers
                 ModelState.AddModelError("WalletType", result);
                 return View("Editor", createVM);
             }
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>
@@ -82,7 +82,7 @@ namespace QWQ.Web.Controllers
             WalletEditorViewModel? walletVM = walletBLL.GetWalletById(id, userId);
             if (walletVM == null)
             {
-                return RedirectToAction("Overview");
+                return RedirectToAction("Index");
             }
             return View("Editor", walletVM);
         }
@@ -112,7 +112,7 @@ namespace QWQ.Web.Controllers
                 ModelState.AddModelError("", result);
                 return View("Editor", walletVM);
             }
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
 
         /// <summary>
@@ -140,7 +140,7 @@ namespace QWQ.Web.Controllers
             {
                 TempData["SuccessMessage"] = "資產已停用";
             }
-            return RedirectToAction("Overview");
+            return RedirectToAction("Index");
         }
     }
 }
