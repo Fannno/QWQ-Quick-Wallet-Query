@@ -75,39 +75,48 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
     <script>
-        const typeSelect = document.getElementById("TransactionType");
-        const categorySelect = document.getElementById("CategoryId");
+        var typeSelect = $("#TransactionType");
+        var categorySelect = $("#CategoryId");
 
         function updateCategories() {
-            const type = typeSelect.value;
-            const groups = categorySelect.querySelectorAll("optgroup");
-            const currentCategory = categorySelect.value;
-            let isCategoryAvailable = false;
+            var type = typeSelect.val();
+            var groups = categorySelect.find("optgroup");
+            var currentCategory = categorySelect.val();
+            var isCategoryAvailable = false;
 
             if (!type) {
-                categorySelect.disabled = true;
-                categorySelect.value = "";
-                groups.forEach(group => group.hidden = true);
+                categorySelect.prop("disabled", true);
+                categorySelect.val("");
+                groups.prop("hidden", true);
                 return;
             }
 
-            categorySelect.disabled = false;
-            const groupName = type === "Income" ? "收入" : "支出";
+            categorySelect.prop("disabled", false);
+            var groupName = type === "Income" ? "收入" : "支出";
 
-            groups.forEach(group => {
-                group.hidden = group.label !== groupName;
-                if (group.label === groupName) {
-                    group.querySelectorAll("option").forEach(option => {
-                        if (option.value === currentCategory) isCategoryAvailable = true;
+            groups.each(function() {
+                var group = $(this);
+                var isMatch = group.attr("label") === groupName;
+
+                group.prop("hidden", !isMatch);
+
+                if (isMatch) {
+                    group.find("option").each(function() {
+                        if ($(this).val() === currentCategory) {
+                            isCategoryAvailable = true;
+                        }
                     });
                 }
             });
 
-            if (!isCategoryAvailable) categorySelect.value = "";
+            if (!isCategoryAvailable) {
+                categorySelect.val("");
+            }
         }
 
-        typeSelect.addEventListener("change", updateCategories);
+        typeSelect.on("change", updateCategories);
         updateCategories();
     </script>
 }

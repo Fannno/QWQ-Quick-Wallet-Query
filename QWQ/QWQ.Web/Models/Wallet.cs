@@ -40,6 +40,12 @@ namespace QWQ.Web.Models
         public decimal InitialBalance { get; set; }
 
         /// <summary>
+        /// 目前餘額
+        /// </summary>
+        [DisplayName("目前餘額")]
+        public decimal CurrentBalance { get; set; }
+
+        /// <summary>
         /// 是否啟用
         /// </summary>
         [DisplayName("是否啟用")]

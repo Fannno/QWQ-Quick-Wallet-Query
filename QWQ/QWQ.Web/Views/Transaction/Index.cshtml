@@ -1,4 +1,4 @@
-﻿@model List<QWQ.Web.ViewModels.Transaction.TransactionListItemViewModel>
+﻿@model QWQ.Web.ViewModels.Transaction.TransactionViewModel
 
 @{
     ViewData["Title"] = "收支紀錄";
@@ -26,70 +26,196 @@
         <a asp-controller="Transaction" asp-action="Create" class="btn btn-primary">新增交易</a>
     </div>
 
-    @if (Model.Count == 0)
+    <!-- 資產篩選 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="filterForm" asp-controller="Transaction" asp-action="Index" method="get">
+                <div class="row align-items-end">
+                    <div class="col-md-4 mb-3">
+                        <label for="walletType" class="form-label">資產類型</label>
+                        <select id="walletType" name="walletType" class="form-select">
+                            @if (Model.SelectedWalletType == "")
+                            {
+                                <option value="" selected>全部類型</option>
+                            }
+                            else
+                            {
+                                <option value="">全部類型</option>
+                            }
+
+                            @if (Model.SelectedWalletType == "Cash")
+                            {
+                                <option value="Cash" selected>現金</option>
+                            }
+                            else
+                            {
+                                <option value="Cash">現金</option>
+                            }
+
+                            @if (Model.SelectedWalletType == "Bank")
+                            {
+                                <option value="Bank" selected>銀行存款</option>
+                            }
+                            else
+                            {
+                                <option value="Bank">銀行存款</option>
+                            }
+
+                            @if (Model.SelectedWalletType == "EWallet")
+                            {
+                                <option value="EWallet" selected>電子錢包</option>
+                            }
+                            else
+                            {
+                                <option value="EWallet">電子錢包</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label for="walletId" class="form-label">資產名稱</label>
+                        <select id="walletId" name="walletId" class="form-select">
+                            @if (!Model.SelectedWalletId.HasValue)
+                            {
+                                <option value="" selected>全部資產</option>
+                            }
+                            else
+                            {
+                                <option value="">全部資產</option>
+                            }
+
+                            @foreach (var wallet in Model.WalletList)
+                            {
+                                @if (Model.SelectedWalletId == wallet.WalletId)
+                                {
+                                    <option value="@wallet.WalletId" selected>@wallet.WalletName</option>
+                                }
+                                else
+                                {
+                                    <option value="@wallet.WalletId">@wallet.WalletName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <button type="submit" class="btn btn-outline-primary">查詢</button>
+                        <a asp-controller="Transaction" asp-action="Index" class="btn btn-outline-secondary">清除篩選</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 各資產獨立顯示 -->
+    @if (Model.WalletList.Count == 0)
     {
-        <div class="alert alert-info">目前沒有收支紀錄。</div>
+        <div class="alert alert-info">目前沒有符合條件的啟用中資產。</div>
     }
     else
     {
-        <table class="table table-bordered table-hover">
-            <thead>
-                <tr>
-                    <th>交易日期</th>
-                    <th>交易名稱</th>
-                    <th>交易類別</th>
-                    <th>所屬資產</th>
-                    <th>交易類型</th>
-                    <th>交易金額</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var transaction in Model)
-                {
-                    <tr>
-                        <td>@transaction.TransactionDate.ToString("yyyy/MM/dd")</td>
-                        <td>@transaction.Title</td>
-                        <td>@transaction.CategoryName</td>
-                        <td>@transaction.WalletName</td>
-                        <td>
-                            @if (transaction.TransactionType == "Income")
-                            {
-                                <span class="text-success">收入</span>
-                            }
-                            else
-                            {
-                                <span class="text-danger">支出</span>
-                            }
-                        </td>
-                        <td>
-                            @if (transaction.TransactionType == "Income")
-                            {
-                                <span class="text-success">+@transaction.Amount.ToString("N2")</span>
-                            }
-                            else
-                            {
-                                <span class="text-danger">-@transaction.Amount.ToString("N2")</span>
-                            }
-                        </td>
-                        <td>
-                            <a asp-controller="Transaction" asp-action="Edit" asp-route-id="@transaction.TransactionId" class="btn btn-sm btn-outline-primary">編輯</a>
-                            <form asp-controller="Transaction" asp-action="Delete" asp-route-id="@transaction.TransactionId" method="post" class="d-inline" onsubmit="return confirm('確定要刪除這筆交易紀錄嗎？');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-danger">刪除</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        @foreach (var wallet in Model.WalletList)
+        {
+            var walletTransactions = Model.TransactionList
+                .Where(transaction => transaction.WalletId == wallet.WalletId)
+                .OrderByDescending(transaction => transaction.TransactionDate)
+                .ToList();
+
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">@wallet.WalletName</h5>
+                    <span class="fw-bold">
+                        目前餘額：@wallet.CurrentBalance.ToString("N2")
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    @if (walletTransactions.Count == 0)
+                    {
+                        <div class="text-muted">這個資產目前沒有收支紀錄。</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>交易日期</th>
+                                        <th>交易名稱</th>
+                                        <th>交易類別</th>
+                                        <th>交易類型</th>
+                                        <th>交易金額</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var transaction in walletTransactions)
+                                    {
+                                        <tr>
+                                            <td>@transaction.TransactionDate.ToString("yyyy/MM/dd")</td>
+                                            <td>@transaction.Title</td>
+                                            <td>@transaction.CategoryName</td>
+                                            <td>
+                                                @if (transaction.TransactionType == "Income")
+                                                {
+                                                    <span class="text-success">收入</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger">支出</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (transaction.TransactionType == "Income")
+                                                {
+                                                    <span class="text-success">+@transaction.Amount.ToString("N2")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger">-@transaction.Amount.ToString("N2")</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <a asp-controller="Transaction"
+                                                   asp-action="Edit"
+                                                   asp-route-id="@transaction.TransactionId"
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    編輯
+                                                </a>
+
+                                                <form asp-controller="Transaction"
+                                                      asp-action="Delete"
+                                                      asp-route-id="@transaction.TransactionId"
+                                                      method="post"
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('確定要刪除這筆交易紀錄嗎？');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">刪除</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
     }
 </div>
 
 @section Scripts {
     <script>
-        setTimeout(() => {
-            document.querySelectorAll('.alert-dismissible').forEach(message => bootstrap.Alert.getOrCreateInstance(message).close());
+        $("#walletType").on("change", function() {
+            $("#walletId").val("");
+            $("#filterForm").submit();
+        });
+
+        setTimeout(function() {
+            $(".alert-dismissible").each(function() {
+                bootstrap.Alert.getOrCreateInstance(this).close();
+            });
         }, 3000);
     </script>
 }

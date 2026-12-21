@@ -3,6 +3,7 @@ using QWQ.Web.ViewModels.Transaction;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using QWQ.Web.Models;
 using System.Security.Claims;
 
 namespace QWQ.Web.Controllers
@@ -21,7 +22,7 @@ namespace QWQ.Web.Controllers
         /// <summary>
         /// 顯示目前使用者的收支紀錄
         /// </summary>
-        public IActionResult Index()
+        public IActionResult Index(string? walletType, int? walletId)
         {
             string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdValue))
@@ -30,8 +31,62 @@ namespace QWQ.Web.Controllers
             }
 
             int userId = Convert.ToInt32(userIdValue);
-            List<TransactionListItemViewModel> transactionList = transactionBLL.GetTransactionsByUserId(userId);
-            return View(transactionList);
+            List<Wallet> walletList = walletBLL.GetWalletsByUserId(userId);
+
+            // 確認資產類型是否合法
+            if (walletType != "Cash" && walletType != "Bank" && walletType != "EWallet")
+            {
+                walletType = "";
+            }
+
+            // 依資產類型篩選資產
+            List<Wallet> filteredWallets = walletList;
+
+            if (!string.IsNullOrEmpty(walletType))
+            {
+                filteredWallets = walletList.Where(wallet => wallet.WalletType == walletType).ToList();
+            }
+
+            // 確認選擇的資產是否屬於目前使用者及所選類型
+            if (walletId.HasValue && !filteredWallets.Any(wallet => wallet.WalletId == walletId.Value))
+            {
+                walletId = null;
+            }
+
+            List<TransactionListItemViewModel> transactionList =
+                transactionBLL.GetTransactionsByUserId(userId);
+
+            // 依資產名稱篩選交易
+            if (walletId.HasValue)
+            {
+                transactionList = transactionList.Where(transaction => transaction.WalletId == walletId.Value).ToList();
+            }
+            // 只選擇資產類型時，顯示該類型所有資產的交易
+            else if (!string.IsNullOrEmpty(walletType))
+            {
+                List<int> walletIds = filteredWallets.Select(wallet => wallet.WalletId).ToList();
+                transactionList = transactionList.Where(transaction => walletIds.Contains(transaction.WalletId)).ToList();
+            }
+
+            // 決定要顯示哪些資產的餘額
+            List<Wallet> displayWallets = filteredWallets;
+
+            if (walletId.HasValue)
+            {
+                displayWallets = filteredWallets
+                    .Where(wallet => wallet.WalletId == walletId.Value)
+                    .ToList();
+            }
+
+            TransactionViewModel viewModel = new TransactionViewModel
+            {
+                TransactionList = transactionList,
+                WalletList = displayWallets,
+                SelectedWalletType = walletType ?? "",
+                SelectedWalletId = walletId
+            };
+
+            return View(viewModel);
         }
 
         /// <summary>

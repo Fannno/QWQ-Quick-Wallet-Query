@@ -31,7 +31,7 @@ namespace QWQ.Web.DAL
         {
             DataTable dt = new DataTable();
             string sql = @"SELECT
-                                T.TransactionId, W.WalletName, T.TransactionType, T.Title,
+                                T.TransactionId, T.WalletId, W.WalletName, T.TransactionType, T.Title,
                                 T.Amount, C.CategoryName, T.TransactionDate, T.Note
                            FROM Transactions T
                            INNER JOIN Wallets W ON T.WalletId = W.WalletId
@@ -57,6 +57,7 @@ namespace QWQ.Web.DAL
                 TransactionListItemViewModel transaction = new TransactionListItemViewModel
                 {
                     TransactionId = Convert.ToInt32(row["TransactionId"]),
+                    WalletId = Convert.ToInt32(row["WalletId"]),
                     WalletName = row["WalletName"].ToString(),
                     TransactionType = row["TransactionType"].ToString(),
                     Title = row["Title"].ToString(),

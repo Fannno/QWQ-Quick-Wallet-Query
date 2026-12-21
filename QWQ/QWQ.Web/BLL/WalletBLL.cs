@@ -7,16 +7,46 @@ namespace QWQ.Web.BLL
     public class WalletBLL : IWalletBLL
     {
         private readonly IWalletDAL walletDAL;
-        public WalletBLL(IWalletDAL walletDAL) { this.walletDAL = walletDAL; }
+        private readonly ITransactionDAL transactionDAL;
+        public WalletBLL(IWalletDAL walletDAL, ITransactionDAL transactionDAL)
+        {
+            this.walletDAL = walletDAL;
+            this.transactionDAL = transactionDAL;
+        }
 
         /// <summary>
-        /// 取得使用者啟用中的資產
+        /// 取得使用者啟用中的資產並計算目前餘額
         /// </summary>
         /// <param name="userId">使用者 ID</param>
         /// <returns>資產清單</returns>
         public List<Wallet> GetWalletsByUserId(int userId)
         {
-            return walletDAL.GetWalletsByUserId(userId);
+            List<Wallet> walletList = walletDAL.GetWalletsByUserId(userId);
+            var transactionList = transactionDAL.GetTransactionsByUserId(userId);
+
+            foreach (Wallet wallet in walletList)
+            {
+                wallet.CurrentBalance = wallet.InitialBalance;
+
+                foreach (var transaction in transactionList)
+                {
+                    if (transaction.WalletId != wallet.WalletId)
+                    {
+                        continue;
+                    }
+
+                    if (transaction.TransactionType == "Income")
+                    {
+                        wallet.CurrentBalance += transaction.Amount;
+                    }
+                    else if (transaction.TransactionType == "Expense")
+                    {
+                        wallet.CurrentBalance -= transaction.Amount;
+                    }
+                }
+            }
+
+            return walletList;
         }
 
         /// <summary>

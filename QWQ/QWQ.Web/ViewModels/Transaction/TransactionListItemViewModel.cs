@@ -8,6 +8,11 @@
         public int TransactionId { get; set; }
 
         /// <summary>
+        /// 資產 ID
+        /// </summary>
+        public int WalletId { get; set; }
+
+        /// <summary>
         /// 資產名稱
         /// </summary>
         public string WalletName { get; set; } = "";
