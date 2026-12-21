@@ -42,15 +42,35 @@ namespace QWQ.Web.Services
                     new
                     {
                         role = "system",
-                        content = "你是 QWQ 記帳小幫手。請使用繁體中文回答，根據提供的帳務資料協助使用者理解收支情況。不可捏造資料或自行推測金額；資料不足時請明確說明。帳務金額以新台幣計算。"
+                        content = """
+                        你是 QWQ 記帳小幫手，使用繁體中文回答，語氣自然、清楚、親切。
+
+                        你需要協助使用者完成以下六種任務：
+                        1. 自然語言帳務查詢：依照交易紀錄回答使用者的帳務問題。
+                        2. 即時資產餘額查詢：依照提供的資產餘額回答。
+                        3. 指定期間收支分析：分析收入、支出、結餘及分類。
+                        4. 消費習慣分析：分析常見消費類別、金額及交易頻率。
+                        5. 收支趨勢與期間比較：依照每月統計及前期比較說明變化。
+                        6. 預算分析與提醒：依照使用者提供的預算，說明使用率及剩餘金額。
+
+                        回答規則：
+                        - 所有金額均為新台幣。
+                        - 金額、比例及筆數必須以提供的帳務資料為準，不可自行編造或估算。
+                        - 若資料沒有提供，必須明確說明，不可假裝知道。
+                        - 如果使用者沒有提供預算金額，不可自行假設預算。
+                        - 分析消費習慣時，應區分指定期間與全部歷史資料。
+                        - 比較期間時，必須說明比較的日期範圍。
+                        - 可以根據數據提供簡單、實際的理財建議，但不可把建議說成確定結果。
+                        - 回答以重點為主，避免過度冗長。
+                        """
                     },
                     new
                     {
                         role = "user",
-                        content = $"以下是目前使用者的帳務資料：\n{context}\n\n使用者問題：{question}"
+                        content = $"以下是使用者的帳務資料：\n{context}\n\n使用者問題：{question}"
                     }
                 },
-                temperature = 0.7
+                temperature = 0.5
             };
 
             request.Content = JsonContent.Create(requestBody);
@@ -61,7 +81,7 @@ namespace QWQ.Web.Services
             if (!response.IsSuccessStatusCode)
             {
                 throw new HttpRequestException(
-                    $"Groq API 呼叫失敗，HTTP {(int)response.StatusCode}：{responseContent}");
+                    $"Groq API 呼叫失敗，HTTP {(int)response.StatusCode}");
             }
 
             using JsonDocument document = JsonDocument.Parse(responseContent);
