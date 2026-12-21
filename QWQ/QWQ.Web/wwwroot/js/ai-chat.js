@@ -1,11 +1,13 @@
 ﻿$(function () {
     const aiWindow = $("#qwqAiWindow");
+    const createTransactionUrl = aiWindow.attr("data-create-url");
     const aiToggle = $("#qwqAiToggle");
     const aiClose = $("#qwqAiClose");
     const aiForm = $("#qwqAiForm");
     const aiQuestion = $("#qwqAiQuestion");
     const aiMessages = $("#qwqAiMessages");
     const aiSend = $("#qwqAiSend");
+    const aiScrollBottom = $("#qwqAiScrollBottom");
 
     const searchToggle = $("#qwqAiSearchToggle");
     const searchHeader = $("#qwqAiSearchHeader");
@@ -53,8 +55,42 @@
             : message[upperName];
     }
 
+    // 判斷聊天訊息是否已接近底部
+    function isAiMessagesNearBottom() {
+        const element = aiMessages[0];
+
+        return element.scrollHeight - element.scrollTop - element.clientHeight < 100;
+    }
+
+    // 捲動至最新訊息
+    function scrollAiMessagesToBottom() {
+        aiMessages.stop().animate({
+            scrollTop: aiMessages[0].scrollHeight
+        }, 250, function () {
+            aiScrollBottom.hide();
+        });
+    }
+
+    // 監聽聊天訊息捲動
+    aiMessages.on("scroll", function () {
+        if (isSearching) {
+            aiScrollBottom.hide();
+            return;
+        }
+
+        const isNearBottom = isAiMessagesNearBottom();
+        aiScrollBottom.toggle(!isNearBottom);
+    });
+
+    // 點擊箭頭回到最底部
+    aiScrollBottom.on("click", function () {
+        scrollAiMessagesToBottom();
+    });
+
     // 新增聊天訊息
     function addAiMessage(message, type, createdAt, messageId) {
+        const wasNearBottom = isAiMessagesNearBottom();
+
         const row = $("<div>")
             .addClass("qwq-ai-message-row " + type);
 
@@ -128,7 +164,164 @@
 
         aiMessages.append(row);
 
+        // 新增訊息時自動捲到底部，載入歷史紀錄時除外
+        if (!historyLoading && !isSearching) {
+            scrollAiMessagesToBottom();
+        }
+
         return row;
+    }
+
+    // 顯示 AI 解析出的待確認交易
+    function addPendingTransaction(transaction) {
+        const wasNearBottom = isAiMessagesNearBottom();
+
+        const card = $("<div>").addClass("qwq-ai-transaction-card");
+        const form = $("<div>").addClass("qwq-ai-transaction-form");
+
+        function addField(labelText, element) {
+            const group = $("<div>").addClass("qwq-ai-transaction-field");
+            group.append($("<label>").text(labelText), element);
+            form.append(group);
+        }
+
+        const type = $("<input>").attr({
+            type: "hidden",
+            name: "TransactionType"
+        }).val(transaction.transactionType);
+
+        const title = $("<input>").attr({
+            type: "text",
+            name: "Title",
+            maxlength: 100
+        }).val(transaction.title);
+
+        const amount = $("<input>").attr({
+            type: "number",
+            name: "Amount",
+            min: "0.01",
+            step: "0.01"
+        }).val(transaction.amount);
+
+        const date = $("<input>").attr({
+            type: "date",
+            name: "TransactionDate"
+        }).val(transaction.transactionDate);
+
+        const note = $("<input>").attr({
+            type: "text",
+            name: "Note",
+            maxlength: 500
+        }).val(transaction.note || "");
+
+        const wallet = $("<select>").attr("name", "WalletId");
+
+        transaction.wallets.forEach(function (item) {
+            wallet.append(
+                $("<option>")
+                    .val(item.walletId)
+                    .text(item.walletName + "（" + item.walletType + "）")
+            );
+        });
+
+        const category = $("<select>").attr("name", "CategoryId");
+
+        transaction.categories.forEach(function (item) {
+            category.append(
+                $("<option>")
+                    .val(item.categoryId)
+                    .text(item.categoryName)
+            );
+        });
+
+        addField("交易名稱", title);
+        addField("交易金額", amount);
+        addField("交易日期", date);
+        addField("所屬資產", wallet);
+        addField("交易類別", category);
+        addField("備註", note);
+
+        const confirmButton = $("<button>")
+            .attr("type", "button")
+            .addClass("qwq-ai-confirm-transaction")
+            .text("確認記帳");
+
+        confirmButton.click(async function () {
+            if (!title.val().trim() || Number(amount.val()) <= 0 ||
+                !date.val() || !wallet.val() || !category.val()) {
+                alert("請確認交易資料完整且正確。");
+                return;
+            }
+
+            confirmButton.prop("disabled", true).text("記帳中...");
+
+            try {
+                const token = aiForm.find(
+                    'input[name="__RequestVerificationToken"]'
+                ).val();
+
+                const response = await fetch(createTransactionUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: new URLSearchParams({
+                        TransactionType: type.val(),
+                        Title: title.val(),
+                        Amount: amount.val(),
+                        TransactionDate: date.val(),
+                        Note: note.val(),
+                        WalletId: wallet.val(),
+                        CategoryId: category.val(),
+                        __RequestVerificationToken: token
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "新增交易失敗。");
+                }
+
+                const savedTitle = title.val();
+                const savedAmount = Number(amount.val());
+                const savedDate = date.val();
+                const savedType = type.val();
+
+                // 移除表單，改為顯示新增成功訊息
+                form.remove();
+                confirmButton.remove();
+
+                const typeText = savedType === "Income" ? "收入" : "支出";
+
+                card.append(
+                    $("<p>").text(
+                        "已成功新增" + typeText + "：「" +
+                        savedTitle + "」，金額 NT$" +
+                        savedAmount.toLocaleString("zh-TW") +
+                        "，日期：" + savedDate + "。"
+                    )
+                );
+
+                // 更新聊天歷史紀錄狀態
+                historyLoaded = false;
+
+                // 保持使用者在最新訊息附近
+                if (isAiMessagesNearBottom()) {
+                    scrollAiMessagesToBottom();
+                }
+            } catch (error) {
+                alert(error.message || "新增交易失敗，請稍後再試。");
+                confirmButton.prop("disabled", false).text("確認記帳");
+            }
+        });
+
+        card.append(form, confirmButton);
+        aiMessages.append(card);
+
+        if (!isSearching) {
+            scrollAiMessagesToBottom();
+        }
     }
 
     // 載入歷史聊天紀錄
@@ -190,6 +383,7 @@
             return false;
         } finally {
             historyLoading = false;
+            scrollAiMessagesToBottom();
         }
     }
 
@@ -228,6 +422,7 @@
         }
 
         isSearching = true;
+        aiScrollBottom.hide();
 
         searchHeader.prop("hidden", false);
         searchToolbar.prop("hidden", false);
@@ -264,6 +459,7 @@
 
         clearSearchHighlights();
         applyDateFilter(null);
+        aiScrollBottom.toggle(!isAiMessagesNearBottom());
     }
 
     // 搜尋聊天紀錄
@@ -517,7 +713,12 @@
         aiWindow.toggleClass("open");
 
         if (aiWindow.hasClass("open")) {
-            loadAiHistory();
+            loadAiHistory().then(function (loaded) {
+                if (loaded) {
+                    scrollAiMessagesToBottom();
+                }
+            });
+
             aiQuestion.trigger("focus");
         }
     });
@@ -641,6 +842,10 @@
             }
 
             addAiMessage(result.answer, "bot", new Date().toISOString());
+
+            if (result.pendingTransaction) {
+                addPendingTransaction(result.pendingTransaction);
+            }
 
             // 新訊息加入後，更新歷史紀錄狀態
             historyLoaded = false;

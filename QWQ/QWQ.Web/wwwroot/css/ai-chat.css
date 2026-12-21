@@ -379,3 +379,23 @@
     flex: 1;
     min-height: 0;
 }
+.qwq-ai-scroll-bottom {
+    display: none;
+    position: absolute;
+    right: 18px;
+    bottom: 85px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #ddd;
+    border-radius: 50%;
+    background: #fff;
+    color: #333;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+    cursor: pointer;
+    z-index: 10;
+    font-size: 16px;
+}
+
+.qwq-ai-scroll-bottom:hover {
+    background: #f3f4f6;
+}

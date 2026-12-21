@@ -4,9 +4,11 @@ using QWQ.Web.BLL;
 using QWQ.Web.DAL;
 using QWQ.Web.Services;
 using QWQ.Web.ViewModels.AI;
+using QWQ.Web.ViewModels.Transaction;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace QWQ.Web.Controllers
@@ -97,6 +99,29 @@ namespace QWQ.Web.Controllers
         }
 
         /// <summary>
+        /// AI 新增交易
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CreateTransactionByAI(TransactionEditorViewModel model)
+        {
+            string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdValue, out int userId))
+                return Unauthorized(new { success = false, error = "登入狀態已失效，請重新登入。" });
+
+            if (!ModelState.IsValid)
+                return BadRequest(new { success = false, error = "交易資料不完整或格式錯誤。" });
+
+            string result = transactionBLL.CreateTransaction(model, userId);
+
+            if (!string.IsNullOrEmpty(result))
+                return BadRequest(new { success = false, error = result });
+
+            return Json(new { success = true, message = "交易紀錄已新增。" });
+        }
+
+        /// <summary>
         /// 處理 AI 問答
         /// </summary>
         /// <param name="model">使用者問題</param>
@@ -114,6 +139,131 @@ namespace QWQ.Web.Controllers
             try
             {
                 aiChatDAL.CreateMessage(userId, "User", model.Question.Trim());
+
+                // 先判斷使用者是否想新增交易
+                string transactionJson = await groqAIService.ExtractTransactionAsync(
+                    model.Question.Trim(), cancellationToken);
+
+                using (JsonDocument transactionDocument = JsonDocument.Parse(transactionJson))
+                {
+                    JsonElement root = transactionDocument.RootElement;
+
+                    bool isTransaction = root.TryGetProperty("isTransaction", out JsonElement intentElement)
+                        && intentElement.ValueKind == JsonValueKind.True;
+
+                    if (isTransaction)
+                    {
+                        string? transactionType = root.TryGetProperty("transactionType", out JsonElement typeElement)
+                            && typeElement.ValueKind == JsonValueKind.String
+                            ? typeElement.GetString()
+                            : null;
+
+                        string? title = root.TryGetProperty("title", out JsonElement titleElement)
+                            && titleElement.ValueKind == JsonValueKind.String
+                            ? titleElement.GetString()
+                            : null;
+
+                        decimal? amount = null;
+                        if (root.TryGetProperty("amount", out JsonElement amountElement))
+                        {
+                            if (amountElement.ValueKind == JsonValueKind.Number &&
+                                amountElement.TryGetDecimal(out decimal parsedAmount))
+                            {
+                                amount = parsedAmount;
+                            }
+                            else if (amountElement.ValueKind == JsonValueKind.String &&
+                                     decimal.TryParse(amountElement.GetString(), out decimal stringAmount))
+                            {
+                                amount = stringAmount;
+                            }
+                        }
+
+                        DateTime? transactionDate = null;
+                        if (root.TryGetProperty("transactionDate", out JsonElement dateElement) &&
+                            dateElement.ValueKind == JsonValueKind.String &&
+                            DateTime.TryParse(dateElement.GetString(), out DateTime parsedDate))
+                        {
+                            transactionDate = parsedDate.Date;
+                        }
+
+                        string? note = root.TryGetProperty("note", out JsonElement noteElement) &&
+                                       noteElement.ValueKind == JsonValueKind.String
+                            ? noteElement.GetString()
+                            : null;
+
+                        // 必要資料不足時，先請使用者補充
+                        if ((transactionType != "Income" && transactionType != "Expense") ||
+                            string.IsNullOrWhiteSpace(title) ||
+                            !amount.HasValue ||
+                            amount.Value <= 0 ||
+                            !transactionDate.HasValue)
+                        {
+                            string missingAnswer = "我可以幫你新增這筆交易，但目前還缺少必要資料。請補充交易類型、名稱、金額及日期。";
+
+                            aiChatDAL.CreateMessage(userId, "Assistant", missingAnswer);
+
+                            return Json(new
+                            {
+                                success = true,
+                                answer = missingAnswer,
+                                pendingTransaction = (object?)null
+                            });
+                        }
+
+                        var availableWallets = walletBLL.GetWalletsByUserId(userId)
+                            .Where(w => w.IsActive)
+                            .Select(w => new
+                            {
+                                walletId = w.WalletId,
+                                walletName = w.WalletName,
+                                walletType = GetWalletTypeName(w.WalletType)
+                            })
+                            .ToList();
+
+                        var availableCategories = transactionBLL.GetCategoriesByUserId(userId)
+                            .Where(c => c.IsActive && c.TransactionType == transactionType)
+                            .Select(c => new
+                            {
+                                categoryId = c.CategoryId,
+                                categoryName = c.CategoryName
+                            })
+                            .ToList();
+
+                        if (availableWallets.Count == 0 || availableCategories.Count == 0)
+                        {
+                            string unavailableAnswer = "目前找不到可用的資產或交易類別，請先到記帳系統確認設定。";
+
+                            aiChatDAL.CreateMessage(userId, "Assistant", unavailableAnswer);
+
+                            return Json(new
+                            {
+                                success = true,
+                                answer = unavailableAnswer,
+                                pendingTransaction = (object?)null
+                            });
+                        }
+
+                        string confirmAnswer = "我整理了這筆交易，請確認資料及選擇資產與交易類別後再記帳。";
+
+                        aiChatDAL.CreateMessage(userId, "Assistant", confirmAnswer);
+
+                        return Json(new
+                        {
+                            success = true,
+                            answer = confirmAnswer,
+                            pendingTransaction = new
+                            {
+                                transactionType,
+                                title,
+                                amount,
+                                transactionDate = transactionDate.Value.ToString("yyyy-MM-dd"),
+                                note,
+                                wallets = availableWallets,
+                                categories = availableCategories
+                            }
+                        });
+                    }
+                }
 
                 DateTime today = DateTime.Today;
                 DateTime startDate = GetStartDate(model.Question, today);

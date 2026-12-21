@@ -108,5 +108,90 @@ namespace QWQ.Web.Services
 
             return answer;
         }
+
+        /// <summary>
+        /// 使用 AI 解析自然語言交易資料
+        /// </summary>
+        public async Task<string> ExtractTransactionAsync(string question, CancellationToken cancellationToken = default)
+        {
+            string? apiKey = configuration["Groq:ApiKey"];
+
+            if (string.IsNullOrWhiteSpace(apiKey))
+                throw new InvalidOperationException("尚未設定 Groq API Key");
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            var requestBody = new
+            {
+                model = "openai/gpt-oss-120b",
+                messages = new[]
+                {
+            new
+            {
+                role = "system",
+                content = """
+                    你是 QWQ 記帳系統的交易資料解析器。
+                    請判斷使用者是否想新增一筆收入或支出。
+
+                    只允許回傳 JSON，不可使用 Markdown，不可加入其他文字。
+
+                    JSON 格式：
+                    {
+                        "isTransaction": true,
+                        "transactionType": "Expense",
+                        "title": "晚餐",
+                        "amount": 200,
+                        "transactionDate": "2026-12-21",
+                        "note": null
+                    }
+
+                    欄位規則：
+                    - isTransaction：是否明確要求新增交易。
+                    - transactionType：收入使用 Income，支出使用 Expense。
+                    - title：交易名稱。
+                    - amount：交易金額，必須是數字。
+                    - transactionDate：日期，格式 yyyy-MM-dd。
+                    - note：備註，沒有則為 null。
+                    - 使用者說今天、剛剛、現在，日期以今天為準。
+                    - 使用者沒有說明的日期，不可自行猜測，回傳 null。
+                    - 金額、交易類型或交易名稱不明確時，不可猜測。
+                    - 不要自行決定 WalletId 或 CategoryId。
+                    - 使用者只是詢問帳務、分析資料或討論記帳，不算新增交易。
+                    - 若不是新增交易，回傳：
+                    {"isTransaction":false}
+                    - 如果缺少必要資料，仍回傳 isTransaction:true，缺少的欄位設為 null。
+                    """
+            },
+            new
+            {
+                role = "user",
+                content = question
+            }
+        },
+                temperature = 0
+            };
+
+            request.Content = JsonContent.Create(requestBody);
+
+            using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+            string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException($"Groq API 呼叫失敗，HTTP {(int)response.StatusCode}");
+
+            using JsonDocument document = JsonDocument.Parse(responseContent);
+
+            string? result = document.RootElement
+                .GetProperty("choices")[0]
+                .GetProperty("message")
+                .GetProperty("content")
+                .GetString();
+
+            if (string.IsNullOrWhiteSpace(result))
+                throw new InvalidOperationException("AI 沒有回傳交易解析結果");
+
+            return result;
+        }
     }
 }
