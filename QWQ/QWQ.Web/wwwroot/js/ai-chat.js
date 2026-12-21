@@ -13,10 +13,29 @@
         return;
     }
 
+    // 設定 Markdown 格式
+    if (window.marked) {
+        marked.setOptions({
+            gfm: true,
+            breaks: true
+        });
+    }
+
+    // 新增聊天訊息
     function addAiMessage(message, type) {
         const element = $("<div>")
-            .addClass("qwq-ai-message " + type)
-            .text(message);
+            .addClass("qwq-ai-message " + type);
+
+        // 只有 AI 回覆使用 Markdown 解析
+        if (type === "bot" && window.marked && window.DOMPurify) {
+            const html = marked.parse(String(message));
+            const safeHtml = DOMPurify.sanitize(html);
+
+            element.html(safeHtml);
+        } else {
+            // 使用者訊息維持純文字，避免 HTML 注入
+            element.text(message);
+        }
 
         aiMessages.append(element);
         aiMessages.scrollTop(aiMessages[0].scrollHeight);

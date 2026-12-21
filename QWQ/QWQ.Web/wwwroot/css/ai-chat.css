@@ -18,8 +18,9 @@
     position: fixed;
     right: 25px;
     bottom: 95px;
-    width: 350px;
-    height: 460px;
+    width: 500px;
+    height: 600px;
+    max-width: calc(100vw - 32px);
     max-height: calc(100vh - 120px);
     background: white;
     border: 1px solid #dee2e6;
@@ -90,6 +91,8 @@
         right: 12px;
         bottom: 85px;
         width: calc(100vw - 24px);
+        height: 600px;
+        max-height: calc(100vh - 110px);
     }
 
     .qwq-ai-button {
@@ -97,3 +100,98 @@
         bottom: 15px;
     }
 }
+
+/* AI Markdown 顯示 */
+.qwq-ai-message.bot {
+    white-space: normal;
+    line-height: 1.7;
+}
+
+    .qwq-ai-message.bot h1,
+    .qwq-ai-message.bot h2,
+    .qwq-ai-message.bot h3,
+    .qwq-ai-message.bot h4,
+    .qwq-ai-message.bot h5,
+    .qwq-ai-message.bot h6 {
+        font-size: 14px;
+        font-weight: 700;
+        margin: 12px 0 6px;
+        line-height: 1.6;
+    }
+
+    .qwq-ai-message.bot p {
+        margin-bottom: 10px;
+    }
+
+    .qwq-ai-message.bot ul,
+    .qwq-ai-message.bot ol {
+        padding-left: 24px;
+        margin-bottom: 12px;
+    }
+
+    .qwq-ai-message.bot li {
+        margin-bottom: 4px;
+    }
+
+    .qwq-ai-message.bot strong {
+        font-weight: 700;
+    }
+
+    .qwq-ai-message.bot code {
+        background: #dce3ef;
+        color: #334155;
+        padding: 2px 5px;
+        border-radius: 4px;
+        font-size: 0.9em;
+    }
+
+    .qwq-ai-message.bot pre {
+        background: #1e293b;
+        color: #f8fafc;
+        padding: 12px;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin: 10px 0;
+        white-space: pre;
+    }
+
+        .qwq-ai-message.bot pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+    .qwq-ai-message.bot blockquote {
+        border-left: 3px solid #94a3b8;
+        padding-left: 12px;
+        margin: 10px 0;
+        color: #64748b;
+    }
+
+    .qwq-ai-message.bot table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        border-collapse: collapse;
+        margin: 10px 0;
+        font-size: 13px;
+    }
+
+    .qwq-ai-message.bot th,
+    .qwq-ai-message.bot td {
+        border: 1px solid #cbd5e1;
+        padding: 6px 9px;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .qwq-ai-message.bot th {
+        background: #dce3ef;
+        font-weight: 700;
+    }
+
+    .qwq-ai-message.bot hr {
+        border: 0;
+        border-top: 1px solid #cbd5e1;
+        margin: 12px 0;
+    }
