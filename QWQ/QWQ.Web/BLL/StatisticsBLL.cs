@@ -26,19 +26,12 @@ namespace QWQ.Web.BLL
         public StatisticsViewModel GetStatisticsByDateRange(int userId, DateTime startDate, DateTime endDate)
         {
             List<TransactionListItemViewModel> transactionList = statisticsDAL.GetTransactionsByDateRange(userId, startDate, endDate);
-
-            List<TransactionListItemViewModel> incomeList = transactionList
-                .Where(transaction => transaction.TransactionType == "Income")
-                .ToList();
-
-            List<TransactionListItemViewModel> expenseList = transactionList
-                .Where(transaction => transaction.TransactionType == "Expense")
-                .ToList();
+            List<TransactionListItemViewModel> incomeList = transactionList.Where(transaction => transaction.TransactionType == "Income").ToList();
+            List<TransactionListItemViewModel> expenseList = transactionList.Where(transaction => transaction.TransactionType == "Expense").ToList();
 
             decimal totalIncome = incomeList.Sum(transaction => transaction.Amount);
             decimal totalExpense = expenseList.Sum(transaction => transaction.Amount);
             decimal netAmount = totalIncome - totalExpense;
-
             List<Wallet> walletList = walletBLL.GetWalletsByUserId(userId);
 
             StatisticsViewModel statisticsVM = new StatisticsViewModel
@@ -55,7 +48,8 @@ namespace QWQ.Web.BLL
                 BankAssets = walletList.Where(wallet => wallet.WalletType == "Bank").Sum(wallet => wallet.CurrentBalance),
                 EWalletAssets = walletList.Where(wallet => wallet.WalletType == "EWallet").Sum(wallet => wallet.CurrentBalance),
                 IncomeCategories = GetCategoryStatistics(incomeList, totalIncome),
-                ExpenseCategories = GetCategoryStatistics(expenseList, totalExpense)
+                ExpenseCategories = GetCategoryStatistics(expenseList, totalExpense),
+                MonthlyStatistics = GetMonthlyStatistics(transactionList, startDate, endDate)
             };
 
             return statisticsVM;
@@ -76,12 +70,44 @@ namespace QWQ.Web.BLL
                     CategoryName = group.Key,
                     TotalAmount = group.Sum(transaction => transaction.Amount),
                     TransactionCount = group.Count(),
-                    Percentage = totalAmount > 0
-                        ? Math.Round(group.Sum(transaction => transaction.Amount) / totalAmount * 100, 2)
-                        : 0
+                    Percentage = totalAmount > 0 ? Math.Round(group.Sum(transaction => transaction.Amount) / totalAmount * 100, 2) : 0
                 })
                 .OrderByDescending(category => category.TotalAmount)
                 .ToList();
+        }
+
+        /// <summary>
+        /// 計算指定日期區間內每個月份的收入與支出
+        /// </summary>
+        /// <param name="transactionList">交易紀錄</param>
+        /// <param name="startDate">開始日期</param>
+        /// <param name="endDate">結束日期</param>
+        /// <returns>收支統計資料</returns>
+        private List<MonthlyStatisticsItemViewModel> GetMonthlyStatistics(List<TransactionListItemViewModel> transactionList, DateTime startDate, DateTime endDate)
+        {
+            Dictionary<DateTime, List<TransactionListItemViewModel>> monthlyTransactions = transactionList
+                .GroupBy(transaction => new DateTime(transaction.TransactionDate.Year, transaction.TransactionDate.Month, 1))
+                .ToDictionary(group => group.Key, group => group.ToList());
+
+            List<MonthlyStatisticsItemViewModel> monthlyStatistics = new List<MonthlyStatisticsItemViewModel>();
+            DateTime currentMonth = new DateTime(startDate.Year, startDate.Month, 1);
+            DateTime endMonth = new DateTime(endDate.Year, endDate.Month, 1);
+
+            while (currentMonth <= endMonth)
+            {
+                monthlyTransactions.TryGetValue(currentMonth, out List<TransactionListItemViewModel>? monthTransactions);
+
+                monthlyStatistics.Add(new MonthlyStatisticsItemViewModel
+                {
+                    MonthLabel = currentMonth.ToString("yyyy/MM"),
+                    TotalIncome = monthTransactions?.Where(transaction => transaction.TransactionType == "Income").Sum(transaction => transaction.Amount) ?? 0,
+                    TotalExpense = monthTransactions?.Where(transaction => transaction.TransactionType == "Expense").Sum(transaction => transaction.Amount) ?? 0
+                });
+
+                currentMonth = currentMonth.AddMonths(1);
+            }
+
+            return monthlyStatistics;
         }
     }
 }

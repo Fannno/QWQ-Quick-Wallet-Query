@@ -133,7 +133,7 @@ else
         </div>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="card h-100">
                 <div class="card-body">
@@ -207,4 +207,112 @@ else
             </div>
         </div>
     </div>
+
+    <h5 class="mb-3">每月收支趨勢</h5>
+    <div class="card mb-4">
+        <div class="card-body">
+            <div style="height: 420px;">
+                <canvas id="monthlyStatisticsChart"></canvas>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            var monthlyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyStatistics.Select(item => item.MonthLabel)));
+            var monthlyIncome = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyStatistics.Select(item => item.TotalIncome)));
+            var monthlyExpense = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyStatistics.Select(item => item.TotalExpense)));
+
+            var chartContext = $("#monthlyStatisticsChart");
+
+            if (chartContext.length > 0) {
+                new Chart(chartContext[0], {
+                    type: "bar",
+                    data: {
+                        labels: monthlyLabels,
+                        datasets: [
+                            {
+                                label: "收入",
+                                data: monthlyIncome,
+                                backgroundColor: "rgba(25, 135, 84, 0.7)",
+                                borderColor: "rgb(25, 135, 84)",
+                                borderWidth: 1,
+                                barPercentage: 0.4
+                            },
+                            {
+                                label: "支出",
+                                data: monthlyExpense,
+                                backgroundColor: "rgba(220, 53, 69, 0.7)",
+                                borderColor: "rgb(220, 53, 69)",
+                                borderWidth: 1,
+                                barPercentage: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: {
+                            padding: {
+                                top: 20
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                categoryPercentage: 0.65
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value.toLocaleString("zh-TW");
+                                    }
+                                },
+                                grid: {
+                                    color: "rgba(0, 0, 0, 0.06)"
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: "top",
+                                align: "end"
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + "：NT$ " + context.parsed.y.toLocaleString("zh-TW");
+                                    }
+                                }
+                            },
+                            yAxisUnit: {
+                                display: true
+                            }
+                        }
+                    },
+                    plugins: [{
+                        id: "yAxisUnit",
+                        afterDraw: function(chart) {
+                            var ctx = chart.ctx;
+                            var yAxis = chart.scales.y;
+
+                            ctx.save();
+                            ctx.font = "12px sans-serif";
+                            ctx.fillStyle = "#666";
+                            ctx.textAlign = "left";
+                            ctx.textBaseline = "bottom";
+                            ctx.fillText("NT$", yAxis.left, yAxis.top - 8);
+                            ctx.restore();
+                        }
+                    }]
+                });
+            }
+        });
+    </script>
 }

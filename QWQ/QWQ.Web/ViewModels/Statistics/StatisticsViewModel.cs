@@ -71,5 +71,10 @@
         /// 查詢錯誤訊息
         /// </summary>
         public string? ErrorMessage { get; set; }
+
+        /// <summary>
+        /// 每月收支統計
+        /// </summary>
+        public List<MonthlyStatisticsItemViewModel> MonthlyStatistics { get; set; } = new List<MonthlyStatisticsItemViewModel>();
     }
 }
