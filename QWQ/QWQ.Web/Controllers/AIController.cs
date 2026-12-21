@@ -118,7 +118,18 @@ namespace QWQ.Web.Controllers
             if (!string.IsNullOrEmpty(result))
                 return BadRequest(new { success = false, error = result });
 
-            return Json(new { success = true, message = "交易紀錄已新增。" });
+            string typeText = model.TransactionType == "Income" ? "收入" : "支出";
+
+            string successMessage = $"已成功新增{typeText}：「{model.Title}」，金額 NT${model.Amount:N0}，日期：{model.TransactionDate:yyyy-MM-dd}。";
+
+            // 儲存記帳成功訊息
+            aiChatDAL.CreateMessage(userId, "Assistant", successMessage);
+
+            return Json(new
+            {
+                success = true,
+                message = successMessage
+            });
         }
 
         /// <summary>

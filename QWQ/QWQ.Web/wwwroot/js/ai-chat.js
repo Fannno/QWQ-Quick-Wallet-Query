@@ -292,16 +292,20 @@
                 form.remove();
                 confirmButton.remove();
 
-                const typeText = savedType === "Income" ? "收入" : "支出";
-
                 card.append(
-                    $("<p>").text(
-                        "已成功新增" + typeText + "：「" +
-                        savedTitle + "」，金額 NT$" +
-                        savedAmount.toLocaleString("zh-TW") +
-                        "，日期：" + savedDate + "。"
-                    )
+                    $("<p>").text(result.message)
                 );
+
+                // 記帳成功後更新首頁或收支頁面
+                setTimeout(function () {
+                    const currentPath = window.location.pathname.toLowerCase();
+
+                    if (currentPath === "/" ||
+                        currentPath.startsWith("/home") ||
+                        currentPath.startsWith("/transaction")) {
+                        window.location.reload();
+                    }
+                }, 1200);
 
                 // 更新聊天歷史紀錄狀態
                 historyLoaded = false;
