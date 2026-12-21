@@ -1,5 +1,6 @@
 using QWQ.Web.BLL;
 using QWQ.Web.DAL;
+using QWQ.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,14 @@ builder.Services.AddScoped<ITransactionDAL, TransactionDAL>();
 
 builder.Services.AddScoped<IStatisticsBLL, StatisticsBLL>();
 builder.Services.AddScoped<IStatisticsDAL, StatisticsDAL>();
+
+builder.Services.AddScoped<IAIChatDAL, AIChatDAL>();
+
+builder.Services.AddHttpClient<IGroqAIService, GroqAIService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.groq.com/openai/v1/");
+    client.Timeout = TimeSpan.FromSeconds(45);
+});
 
 var app = builder.Build();
 

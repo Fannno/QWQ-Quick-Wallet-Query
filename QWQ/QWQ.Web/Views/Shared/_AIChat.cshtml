@@ -1,0 +1,67 @@
+﻿<div id="qwqAiWindow" class="qwq-ai-window" data-history-url="@Url.Action("GetHistory", "AI")" data-search-url="@Url.Action("SearchHistory", "AI")" data-create-url="@Url.Action("CreateTransactionByAI", "AI")">
+    <div class="qwq-ai-header">
+        <strong id="qwqAiTitle">QWQ AI 記帳小幫手</strong>
+        <div class="qwq-ai-header-actions">
+            <button type="button" id="qwqAiSearchToggle" class="btn btn-sm text-white" aria-label="搜尋聊天紀錄">
+                <i class="bi bi-search"></i>
+            </button>
+            <button type="button" id="qwqAiClose" class="btn btn-sm text-white" aria-label="關閉聊天視窗">✕</button>
+        </div>
+    </div>
+
+    <!-- 搜尋模式頂部 -->
+    <div id="qwqAiSearchHeader" class="qwq-ai-search-header" hidden>
+        <div class="qwq-ai-search-input">
+            <i class="bi bi-search"></i>
+            <input type="text" id="qwqAiSearchKeyword" placeholder="搜尋訊息..." autocomplete="off" />
+            <button type="button" id="qwqAiSearchClearKeyword" aria-label="清除關鍵字">
+                <i class="bi bi-x-circle-fill"></i>
+            </button>
+        </div>
+        <button type="button" id="qwqAiSearchExit" class="qwq-ai-search-exit" aria-label="退出搜尋">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <!-- 聊天訊息 -->
+    <div id="qwqAiMessages" class="qwq-ai-messages" aria-live="polite">
+        <div class="qwq-ai-message bot">嗨！我是 QWQ AI 記帳小幫手，有任何收支問題都可以問我。</div>
+    </div>
+
+    <button type="button" id="qwqAiScrollBottom" class="qwq-ai-scroll-bottom" aria-label="回到最新訊息">
+        <i class="bi bi-arrow-down"></i>
+    </button>
+
+    <!-- 搜尋模式底部工具列 -->
+    <div id="qwqAiSearchToolbar" class="qwq-ai-search-toolbar" hidden>
+        <div class="qwq-ai-search-navigation">
+            <button type="button" id="qwqAiSearchPrevious" aria-label="上一筆搜尋結果" disabled>
+                <i class="bi bi-chevron-up"></i>
+            </button>
+            <button type="button" id="qwqAiSearchNext" aria-label="下一筆搜尋結果" disabled>
+                <i class="bi bi-chevron-down"></i>
+            </button>
+            <span id="qwqAiSearchCount">0 / 0</span>
+        </div>
+        <div class="qwq-ai-search-date">
+            <input type="date" id="qwqAiSearchDate" aria-label="選擇搜尋日期" />
+            <button type="button" id="qwqAiSearchClearDate" aria-label="清除日期" hidden>
+                <i class="bi bi-x-circle-fill"></i>
+            </button>
+            <button type="button" id="qwqAiSearchDateButton" aria-label="選擇日期">
+                <i class="bi bi-calendar3"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 一般聊天輸入區 -->
+    <form id="qwqAiForm" class="qwq-ai-input" data-ask-url="@Url.Action("Ask", "AI")">
+        @Html.AntiForgeryToken()
+        <input type="text" id="qwqAiQuestion" class="form-control" placeholder="輸入想詢問的問題..." maxlength="500" required />
+        <button type="submit" id="qwqAiSend" class="btn btn-primary">送出</button>
+    </form>
+</div>
+
+<button type="button" id="qwqAiToggle" class="qwq-ai-button" aria-label="開啟 AI 聊天">
+    <i class="bi bi-chat-dots-fill"></i>
+</button>
