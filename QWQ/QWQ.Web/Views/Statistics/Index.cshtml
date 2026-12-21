@@ -1,0 +1,141 @@
+﻿@model QWQ.Web.ViewModels.Statistics.StatisticsViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "收支統計";
+}
+
+<h2 class="mb-4">收支統計</h2>
+
+<form asp-controller="Statistics" asp-action="Index" method="get" class="row g-3 align-items-end mb-4">
+    <div class="col-md-4">
+        <label for="startDate" class="form-label">開始日期</label>
+        <input type="date" id="startDate" name="startDate" class="form-control" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-4">
+        <label for="endDate" class="form-label">結束日期</label>
+        <input type="date" id="endDate" name="endDate" class="form-control" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-4">
+        <button type="submit" class="btn btn-primary">查詢</button>
+        <a asp-controller="Statistics" asp-action="Index" class="btn btn-outline-secondary">本月</a>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">總收入</h6>
+                    <h3 class="text-success mb-0">@Model.TotalIncome.ToString("N0")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">總支出</h6>
+                    <h3 class="text-danger mb-0">@Model.TotalExpense.ToString("N0")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">收支結餘</h6>
+                    <h3 class="@(Model.NetAmount >= 0 ? "text-success" : "text-danger") mb-0">
+                        @Model.NetAmount.ToString("N0")
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted mb-4">
+        統計期間：@Model.StartDate.ToString("yyyy/MM/dd") ～ @Model.EndDate.ToString("yyyy/MM/dd")
+    </p>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">收入分類</h5>
+
+                    @if (Model.IncomeCategories.Count == 0)
+                    {
+                        <p class="text-muted mb-0">這段期間沒有收入紀錄</p>
+                    }
+                    else
+                    {
+                        @foreach (var category in Model.IncomeCategories)
+                        {
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span>@category.CategoryName</span>
+                                    <span class="text-nowrap">
+                                        @category.TotalAmount.ToString("N0")
+                                        <small class="text-muted">（@category.TransactionCount 筆）</small>
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success"
+                                         role="progressbar"
+                                         style="width: @category.Percentage.ToString("0.##", CultureInfo.InvariantCulture)%"
+                                         aria-valuenow="@category.Percentage"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <small class="text-muted">@category.Percentage.ToString("0.##")%</small>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">支出分類</h5>
+
+                    @if (Model.ExpenseCategories.Count == 0)
+                    {
+                        <p class="text-muted mb-0">這段期間沒有支出紀錄</p>
+                    }
+                    else
+                    {
+                        @foreach (var category in Model.ExpenseCategories)
+                        {
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span>@category.CategoryName</span>
+                                    <span class="text-nowrap">
+                                        @category.TotalAmount.ToString("N0")
+                                        <small class="text-muted">（@category.TransactionCount 筆）</small>
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-danger"
+                                         role="progressbar"
+                                         style="width: @category.Percentage.ToString("0.##", CultureInfo.InvariantCulture)%"
+                                         aria-valuenow="@category.Percentage"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <small class="text-muted">@category.Percentage.ToString("0.##")%</small>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
