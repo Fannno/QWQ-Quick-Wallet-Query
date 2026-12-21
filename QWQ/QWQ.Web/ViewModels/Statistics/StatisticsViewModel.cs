@@ -28,6 +28,36 @@
         public decimal NetAmount { get; set; }
 
         /// <summary>
+        /// 支出率
+        /// </summary>
+        public decimal? ExpenseRate { get; set; }
+
+        /// <summary>
+        /// 結餘率
+        /// </summary>
+        public decimal? BalanceRate { get; set; }
+
+        /// <summary>
+        /// 目前總資產
+        /// </summary>
+        public decimal TotalAssets { get; set; }
+
+        /// <summary>
+        /// 現金資產總額
+        /// </summary>
+        public decimal CashAssets { get; set; }
+
+        /// <summary>
+        /// 銀行資產總額
+        /// </summary>
+        public decimal BankAssets { get; set; }
+
+        /// <summary>
+        /// 電子錢包資產總額
+        /// </summary>
+        public decimal EWalletAssets { get; set; }
+
+        /// <summary>
         /// 收入分類統計
         /// </summary>
         public List<StatisticsCategoryItemViewModel> IncomeCategories { get; set; } = new List<StatisticsCategoryItemViewModel>();

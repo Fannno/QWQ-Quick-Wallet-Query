@@ -1,4 +1,5 @@
 ﻿using QWQ.Web.DAL;
+using QWQ.Web.Models;
 using QWQ.Web.ViewModels.Statistics;
 using QWQ.Web.ViewModels.Transaction;
 
@@ -7,10 +8,12 @@ namespace QWQ.Web.BLL
     public class StatisticsBLL : IStatisticsBLL
     {
         private readonly IStatisticsDAL statisticsDAL;
+        private readonly IWalletBLL walletBLL;
 
-        public StatisticsBLL(IStatisticsDAL statisticsDAL)
+        public StatisticsBLL(IStatisticsDAL statisticsDAL, IWalletBLL walletBLL)
         {
             this.statisticsDAL = statisticsDAL;
+            this.walletBLL = walletBLL;
         }
 
         /// <summary>
@@ -22,8 +25,7 @@ namespace QWQ.Web.BLL
         /// <returns>收支統計資料</returns>
         public StatisticsViewModel GetStatisticsByDateRange(int userId, DateTime startDate, DateTime endDate)
         {
-            List<TransactionListItemViewModel> transactionList =
-                statisticsDAL.GetTransactionsByDateRange(userId, startDate, endDate);
+            List<TransactionListItemViewModel> transactionList = statisticsDAL.GetTransactionsByDateRange(userId, startDate, endDate);
 
             List<TransactionListItemViewModel> incomeList = transactionList
                 .Where(transaction => transaction.TransactionType == "Income")
@@ -35,6 +37,9 @@ namespace QWQ.Web.BLL
 
             decimal totalIncome = incomeList.Sum(transaction => transaction.Amount);
             decimal totalExpense = expenseList.Sum(transaction => transaction.Amount);
+            decimal netAmount = totalIncome - totalExpense;
+
+            List<Wallet> walletList = walletBLL.GetWalletsByUserId(userId);
 
             StatisticsViewModel statisticsVM = new StatisticsViewModel
             {
@@ -42,7 +47,13 @@ namespace QWQ.Web.BLL
                 EndDate = endDate,
                 TotalIncome = totalIncome,
                 TotalExpense = totalExpense,
-                NetAmount = totalIncome - totalExpense,
+                NetAmount = netAmount,
+                ExpenseRate = totalIncome > 0 ? Math.Round(totalExpense / totalIncome * 100, 2) : null,
+                BalanceRate = totalIncome > 0 ? Math.Round(netAmount / totalIncome * 100, 2) : null,
+                TotalAssets = walletList.Sum(wallet => wallet.CurrentBalance),
+                CashAssets = walletList.Where(wallet => wallet.WalletType == "Cash").Sum(wallet => wallet.CurrentBalance),
+                BankAssets = walletList.Where(wallet => wallet.WalletType == "Bank").Sum(wallet => wallet.CurrentBalance),
+                EWalletAssets = walletList.Where(wallet => wallet.WalletType == "EWallet").Sum(wallet => wallet.CurrentBalance),
                 IncomeCategories = GetCategoryStatistics(incomeList, totalIncome),
                 ExpenseCategories = GetCategoryStatistics(expenseList, totalExpense)
             };
@@ -56,9 +67,7 @@ namespace QWQ.Web.BLL
         /// <param name="transactionList">交易紀錄</param>
         /// <param name="totalAmount">該類型交易總金額</param>
         /// <returns>分類統計清單</returns>
-        private List<StatisticsCategoryItemViewModel> GetCategoryStatistics(
-            List<TransactionListItemViewModel> transactionList,
-            decimal totalAmount)
+        private List<StatisticsCategoryItemViewModel> GetCategoryStatistics(List<TransactionListItemViewModel> transactionList, decimal totalAmount)
         {
             return transactionList
                 .GroupBy(transaction => transaction.CategoryName)
