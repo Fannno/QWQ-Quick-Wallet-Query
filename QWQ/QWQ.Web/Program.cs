@@ -25,6 +25,8 @@ builder.Services.AddScoped<ITransactionDAL, TransactionDAL>();
 builder.Services.AddScoped<IStatisticsBLL, StatisticsBLL>();
 builder.Services.AddScoped<IStatisticsDAL, StatisticsDAL>();
 
+builder.Services.AddScoped<IAIChatDAL, AIChatDAL>();
+
 builder.Services.AddHttpClient<IGroqAIService, GroqAIService>(client =>
 {
     client.BaseAddress = new Uri("https://api.groq.com/openai/v1/");

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QWQ.Web.BLL;
+using QWQ.Web.DAL;
 using QWQ.Web.Services;
 using QWQ.Web.ViewModels.AI;
 using System.Globalization;
@@ -17,17 +18,15 @@ namespace QWQ.Web.Controllers
         private readonly IWalletBLL walletBLL;
         private readonly IStatisticsBLL statisticsBLL;
         private readonly IGroqAIService groqAIService;
+        private readonly IAIChatDAL aiChatDAL;
 
-        public AIController(
-            ITransactionBLL transactionBLL,
-            IWalletBLL walletBLL,
-            IStatisticsBLL statisticsBLL,
-            IGroqAIService groqAIService)
+        public AIController(ITransactionBLL transactionBLL, IWalletBLL walletBLL, IStatisticsBLL statisticsBLL, IGroqAIService groqAIService, IAIChatDAL aiChatDAL)
         {
             this.transactionBLL = transactionBLL;
             this.walletBLL = walletBLL;
             this.statisticsBLL = statisticsBLL;
             this.groqAIService = groqAIService;
+            this.aiChatDAL = aiChatDAL;
         }
 
         /// <summary>
@@ -36,6 +35,65 @@ namespace QWQ.Web.Controllers
         public IActionResult Index()
         {
             return RedirectToAction("Index", "Home");
+        }
+
+        /// <summary>
+        /// 取得使用者的聊天紀錄
+        /// </summary>
+        [HttpGet]
+        public IActionResult GetHistory()
+        {
+            string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdValue, out int userId))
+            {
+                return Unauthorized(new { success = false, error = "登入狀態已失效，請重新登入。" });
+            }
+
+            try
+            {
+                var messages = aiChatDAL.GetMessagesByUserId(userId);
+                return Json(new { success = true, messages });
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, new { success = false, error = "無法載入聊天紀錄。" });
+            }
+        }
+
+        /// <summary>
+        /// 搜尋使用者的聊天紀錄
+        /// </summary>
+        [HttpGet]
+        public IActionResult SearchHistory(string? keyword, DateTime? startDate, DateTime? endDate)
+        {
+            string? userIdValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdValue, out int userId))
+            {
+                return Unauthorized(new { success = false, error = "登入狀態已失效，請重新登入。" });
+            }
+
+            if (startDate.HasValue && endDate.HasValue && startDate.Value.Date > endDate.Value.Date)
+            {
+                return BadRequest(new { success = false, error = "開始日期不能晚於結束日期。" });
+            }
+
+            try
+            {
+                var messages = aiChatDAL.SearchMessages(
+                    userId,
+                    string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim(),
+                    startDate,
+                    endDate
+                );
+
+                return Json(new { success = true, messages });
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, new { success = false, error = "搜尋聊天紀錄失敗，請稍後再試。" });
+            }
         }
 
         /// <summary>
@@ -55,6 +113,8 @@ namespace QWQ.Web.Controllers
 
             try
             {
+                aiChatDAL.CreateMessage(userId, "User", model.Question.Trim());
+
                 DateTime today = DateTime.Today;
                 DateTime startDate = GetStartDate(model.Question, today);
                 DateTime endDate = today;
@@ -179,10 +239,10 @@ namespace QWQ.Web.Controllers
 
                 AddBudgetContext(context, model.Question, statistics.TotalExpense);
 
-                string answer = await groqAIService.AskAsync(
-                    model.Question.Trim(),
-                    context.ToString(),
-                    cancellationToken);
+                string answer = await groqAIService.AskAsync(model.Question.Trim(), context.ToString(), cancellationToken);
+
+                // 儲存 AI 回覆
+                aiChatDAL.CreateMessage(userId, "Assistant", answer);
 
                 return Json(new { success = true, answer });
             }
