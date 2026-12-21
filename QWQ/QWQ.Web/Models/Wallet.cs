@@ -3,9 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace QWQ.Web.Models
 {
-    /// <summary>
-    /// 使用者資產資料
-    /// </summary>
     public class Wallet
     {
         /// <summary>
@@ -41,6 +38,12 @@ namespace QWQ.Web.Models
         /// </summary>
         [DisplayName("初始金額")]
         public decimal InitialBalance { get; set; }
+
+        /// <summary>
+        /// 目前餘額
+        /// </summary>
+        [DisplayName("目前餘額")]
+        public decimal CurrentBalance { get; set; }
 
         /// <summary>
         /// 是否啟用

@@ -1,0 +1,53 @@
+﻿@model QWQ.Web.ViewModels.Transaction.TransactionCategoryEditorViewModel
+
+@{
+    bool isEdit = Model.CategoryId.HasValue;
+    ViewData["Title"] = isEdit ? "編輯類別" : "新增類別";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <h2 class="mb-4">@ViewData["Title"]</h2>
+
+            <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="CategoryId" />
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CategoryName" class="form-label"></label>
+                    <input asp-for="CategoryName" class="form-control" />
+                    <span asp-validation-for="CategoryName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TransactionType" class="form-label"></label>
+                    @if (isEdit)
+                    {
+                        <input type="hidden" asp-for="TransactionType" />
+                        <input class="form-control" value="@(Model.TransactionType == "Income" ? "收入" : "支出")" readonly />
+                    }
+                    else
+                    {
+                        <select asp-for="TransactionType" class="form-select">
+                            <option value="Income">收入</option>
+                            <option value="Expense">支出</option>
+                        </select>
+                        <span asp-validation-for="TransactionType" class="text-danger"></span>
+                    }
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">@(isEdit ? "儲存修改" : "新增")</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

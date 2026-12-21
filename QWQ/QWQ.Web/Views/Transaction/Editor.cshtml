@@ -1,0 +1,122 @@
+﻿@model QWQ.Web.ViewModels.Transaction.TransactionEditorViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    bool isEdit = Model.TransactionId.HasValue;
+    ViewData["Title"] = isEdit ? "編輯交易" : "新增交易";
+    string actionName = isEdit ? "Edit" : "Create";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <h2 class="mb-4">@ViewData["Title"]</h2>
+
+            @using (Html.BeginForm(actionName, "Transaction", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+                @Html.HiddenFor(model => model.TransactionId)
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.TransactionType, new { @class = "form-label" })
+                    @Html.DropDownListFor(model => model.TransactionType, new List<SelectListItem>
+                    {
+                        new SelectListItem { Text = "收入", Value = "Income" },
+                        new SelectListItem { Text = "支出", Value = "Expense" }
+                    }, "請選擇交易類型", new { @class = "form-select" })
+                    @Html.ValidationMessageFor(model => model.TransactionType, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.WalletId, new { @class = "form-label" })
+                    @Html.DropDownListFor(model => model.WalletId, Model.WalletOptions, "請選擇資產", new { @class = "form-select" })
+                    @Html.ValidationMessageFor(model => model.WalletId, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.Title, new { @class = "form-label" })
+                    @Html.TextBoxFor(model => model.Title, new { @class = "form-control" })
+                    @Html.ValidationMessageFor(model => model.Title, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.Amount, new { @class = "form-label" })
+                    @Html.TextBoxFor(model => model.Amount, new { @class = "form-control", type = "number", step = "0.01", min = "0.01" })
+                    @Html.ValidationMessageFor(model => model.Amount, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.CategoryId, new { @class = "form-label" })
+                    @Html.DropDownListFor(model => model.CategoryId, Model.CategoryOptions, "請選擇交易類別", new { @class = "form-select", id = "CategoryId" })
+                    @Html.ValidationMessageFor(model => model.CategoryId, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.TransactionDate, new { @class = "form-label" })
+                    @Html.TextBoxFor(model => model.TransactionDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date" })
+                    @Html.ValidationMessageFor(model => model.TransactionDate, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="mb-3">
+                    @Html.LabelFor(model => model.Note, new { @class = "form-label" })
+                    @Html.TextAreaFor(model => model.Note, new { @class = "form-control", rows = "3" })
+                    @Html.ValidationMessageFor(model => model.Note, "", new { @class = "text-danger" })
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">@(isEdit ? "儲存修改" : "新增")</button>
+                    <a asp-controller="Transaction" asp-action="Index" class="btn btn-secondary">返回</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        var typeSelect = $("#TransactionType");
+        var categorySelect = $("#CategoryId");
+
+        function updateCategories() {
+            var type = typeSelect.val();
+            var groups = categorySelect.find("optgroup");
+            var currentCategory = categorySelect.val();
+            var isCategoryAvailable = false;
+
+            if (!type) {
+                categorySelect.prop("disabled", true);
+                categorySelect.val("");
+                groups.prop("hidden", true);
+                return;
+            }
+
+            categorySelect.prop("disabled", false);
+            var groupName = type === "Income" ? "收入" : "支出";
+
+            groups.each(function() {
+                var group = $(this);
+                var isMatch = group.attr("label") === groupName;
+
+                group.prop("hidden", !isMatch);
+
+                if (isMatch) {
+                    group.find("option").each(function() {
+                        if ($(this).val() === currentCategory) {
+                            isCategoryAvailable = true;
+                        }
+                    });
+                }
+            });
+
+            if (!isCategoryAvailable) {
+                categorySelect.val("");
+            }
+        }
+
+        typeSelect.on("change", updateCategories);
+        updateCategories();
+    </script>
+}

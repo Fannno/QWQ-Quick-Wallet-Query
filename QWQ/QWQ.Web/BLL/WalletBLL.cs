@@ -7,16 +7,46 @@ namespace QWQ.Web.BLL
     public class WalletBLL : IWalletBLL
     {
         private readonly IWalletDAL walletDAL;
-        public WalletBLL(IWalletDAL walletDAL) { this.walletDAL = walletDAL; }
+        private readonly ITransactionDAL transactionDAL;
+        public WalletBLL(IWalletDAL walletDAL, ITransactionDAL transactionDAL)
+        {
+            this.walletDAL = walletDAL;
+            this.transactionDAL = transactionDAL;
+        }
 
         /// <summary>
-        /// 取得使用者啟用中的資產
+        /// 取得使用者啟用中的資產並計算目前餘額
         /// </summary>
         /// <param name="userId">使用者 ID</param>
         /// <returns>資產清單</returns>
         public List<Wallet> GetWalletsByUserId(int userId)
         {
-            return walletDAL.GetWalletsByUserId(userId);
+            List<Wallet> walletList = walletDAL.GetWalletsByUserId(userId);
+            var transactionList = transactionDAL.GetTransactionsByUserId(userId);
+
+            foreach (Wallet wallet in walletList)
+            {
+                wallet.CurrentBalance = wallet.InitialBalance;
+
+                foreach (var transaction in transactionList)
+                {
+                    if (transaction.WalletId != wallet.WalletId)
+                    {
+                        continue;
+                    }
+
+                    if (transaction.TransactionType == "Income")
+                    {
+                        wallet.CurrentBalance += transaction.Amount;
+                    }
+                    else if (transaction.TransactionType == "Expense")
+                    {
+                        wallet.CurrentBalance -= transaction.Amount;
+                    }
+                }
+            }
+
+            return walletList;
         }
 
         /// <summary>
@@ -100,6 +130,27 @@ namespace QWQ.Web.BLL
             wallet.InitialBalance = walletVM.InitialBalance;
 
             walletDAL.UpdateWallet(wallet);
+            return "";
+        }
+
+        /// <summary>
+        /// 停用指定資產
+        /// </summary>
+        /// <param name="walletId">資產 ID</param>
+        /// <param name="userId">使用者 ID</param>
+        /// <returns>停用結果訊息，成功則回傳空字串</returns>
+        public string DeactivateWallet(int walletId, int userId)
+        {
+            if (walletId <= 0 || userId <= 0)
+            {
+                return "資產資料不正確";
+            }
+
+            bool result = walletDAL.DeactivateWallet(walletId, userId);
+            if (!result)
+            {
+                return "找不到資產或資產已停用";
+            }
             return "";
         }
     }

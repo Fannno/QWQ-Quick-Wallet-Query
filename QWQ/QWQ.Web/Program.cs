@@ -18,6 +18,12 @@ builder.Services.AddScoped<IAccountDAL, AccountDAL>();
 builder.Services.AddScoped<IWalletBLL, WalletBLL>();
 builder.Services.AddScoped<IWalletDAL, WalletDAL>();
 
+builder.Services.AddScoped<ITransactionBLL, TransactionBLL>();
+builder.Services.AddScoped<ITransactionDAL, TransactionDAL>();
+
+builder.Services.AddScoped<IStatisticsBLL, StatisticsBLL>();
+builder.Services.AddScoped<IStatisticsDAL, StatisticsDAL>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
