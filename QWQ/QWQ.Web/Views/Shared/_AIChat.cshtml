@@ -1,0 +1,21 @@
+﻿<div id="qwqAiWindow" class="qwq-ai-window">
+    <div class="qwq-ai-header">
+        <strong>QWQ AI 記帳小幫手</strong>
+        <button type="button" id="qwqAiClose" class="btn btn-sm text-white" aria-label="關閉聊天視窗">✕</button>
+    </div>
+
+    <div id="qwqAiMessages" class="qwq-ai-messages" aria-live="polite">
+        <div class="qwq-ai-message bot">嗨！我是 QWQ AI 記帳小幫手，有任何收支問題都可以問我。</div>
+    </div>
+
+    <form id="qwqAiForm" class="qwq-ai-input" data-ask-url="@Url.Action("Ask", "AI")">
+        @Html.AntiForgeryToken()
+        <input type="text" id="qwqAiQuestion" class="form-control"
+               placeholder="輸入想詢問的問題..." maxlength="500" required />
+        <button type="submit" id="qwqAiSend" class="btn btn-primary">送出</button>
+    </form>
+</div>
+
+<button type="button" id="qwqAiToggle" class="qwq-ai-button" aria-label="開啟 AI 聊天">
+    <i class="bi bi-chat-dots-fill"></i>
+</button>

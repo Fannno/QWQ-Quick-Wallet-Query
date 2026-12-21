@@ -1,0 +1,99 @@
+﻿.qwq-ai-button {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    width: 58px;
+    height: 58px;
+    border: none;
+    border-radius: 50%;
+    background: #2563eb;
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, .2);
+    z-index: 1050;
+}
+
+.qwq-ai-window {
+    position: fixed;
+    right: 25px;
+    bottom: 95px;
+    width: 350px;
+    height: 460px;
+    max-height: calc(100vh - 120px);
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, .18);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 1050;
+}
+
+    .qwq-ai-window.open {
+        display: flex;
+    }
+
+.qwq-ai-header {
+    padding: 15px;
+    background: #2563eb;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.qwq-ai-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #f8fafc;
+}
+
+.qwq-ai-message {
+    max-width: 85%;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
+    .qwq-ai-message.bot {
+        background: #e9eef8;
+        color: #212529;
+        margin-right: auto;
+    }
+
+    .qwq-ai-message.user {
+        background: #2563eb;
+        color: white;
+        margin-left: auto;
+    }
+
+.qwq-ai-input {
+    padding: 12px;
+    border-top: 1px solid #dee2e6;
+    display: flex;
+    gap: 8px;
+}
+
+    .qwq-ai-input input {
+        min-width: 0;
+        flex: 1;
+    }
+
+@media (max-width: 480px) {
+    .qwq-ai-window {
+        right: 12px;
+        bottom: 85px;
+        width: calc(100vw - 24px);
+    }
+
+    .qwq-ai-button {
+        right: 15px;
+        bottom: 15px;
+    }
+}
