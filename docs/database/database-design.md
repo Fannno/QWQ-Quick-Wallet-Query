@@ -9,6 +9,7 @@
 | Transactions | 交易紀錄 | 儲存使用者的收入與支出紀錄 |
 | TransactionCategoryTemplates | 交易類別範本 | 儲存系統提供的預設收入與支出類別 |
 | TransactionCategories | 交易類別 | 儲存各使用者自己的收入與支出類別 |
+| AIChatMessages | AI 聊天紀錄 | 儲存使用者與 AI 的聊天內容及發送時間 |
 
 ---
 
@@ -167,3 +168,39 @@ Users 1 : N TransactionCategories
 - 類別的交易類型必須與交易的 TransactionType 相同。
 - IsDeleted 採軟刪除方式，保留交易紀錄。
 - 停用資產或類別後，仍保留原有交易紀錄。
+
+---
+
+## AIChatMessages（AI 聊天紀錄）
+
+### 用途
+
+儲存使用者與 QWQ AI 的聊天訊息，包含使用者提問及 AI 回覆，讓使用者能夠查看及搜尋過去的聊天紀錄。
+
+每位使用者使用單一聊天室，所有訊息依照發送時間持續累積。
+
+### 欄位設計
+
+| 欄位 | 型別 | PK/FK | Null | Default | 說明 |
+|---|---|---|---|---|---|
+| MessageId | INT | PK | NO | IDENTITY | 訊息編號 |
+| UserId | INT | FK → Users.UserId | NO |  | 所屬使用者 |
+| Role | NVARCHAR(20) |  | NO |  | 訊息角色（User / Assistant） |
+| Content | NVARCHAR(MAX) |  | NO |  | 聊天訊息內容 |
+| CreatedAt | DATETIME2 |  | NO | SYSDATETIME() | 訊息建立時間 |
+
+### 關聯
+
+Users 1 : N AIChatMessages
+
+### 設計說明
+
+- 每筆聊天訊息都必須關聯一位使用者。
+- Role 使用 User 與 Assistant 區分使用者訊息及 AI 回覆。
+- Content 使用 NVARCHAR(MAX)，支援儲存較長的 AI 回覆及 Markdown 格式內容。
+- CreatedAt 自動記錄訊息建立時間。
+- 每位使用者共用單一聊天室，不另外建立聊天主表。
+- 使用者只能讀取及搜尋自己的聊天紀錄。
+- 使用者刪除後，透過外鍵 ON DELETE CASCADE 一併刪除相關聊天紀錄。
+- 透過 UserId 與 CreatedAt 建立索引，加速聊天紀錄的時間排序及查詢。
+- 後續可依照關鍵字及日期區間搜尋歷史訊息。
