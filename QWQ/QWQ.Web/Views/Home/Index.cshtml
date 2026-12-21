@@ -1,8 +1,372 @@
-﻿@{
+﻿@model QWQ.Web.ViewModels.Transaction.TransactionViewModel
+@using QWQ.Web.ViewModels.Statistics
+
+@{
     ViewData["Title"] = "首頁";
+    var statistics = (StatisticsViewModel)ViewBag.Statistics;
+    var transaction = Model;
+    var editor = transaction.TransactionEditor;
 }
 
-<div class="text-center">
-    <h1 class="display-4">QWQ</h1>
-    <p>月底不吃土，從記帳開始</p>
+<div class="mb-4">
+    <h2 class="mb-1">帳務總覽</h2>
+    <p class="text-muted mb-0">掌握財務狀況，輕鬆管理每一筆收支。</p>
 </div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<!-- 財務概況 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted">目前總資產</span>
+                    <a asp-controller="Wallet" asp-action="Index" class="text-decoration-none">查看資產 →</a>
+                </div>
+                <h3 class="fw-bold mb-0">NT$ @statistics.TotalAssets.ToString("N0")</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="text-muted mb-3">本月收入</div>
+                <h3 class="fw-bold text-success mb-0">+@statistics.TotalIncome.ToString("N0")</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="text-muted mb-3">本月支出</div>
+                <h3 class="fw-bold text-danger mb-0">-@statistics.TotalExpense.ToString("N0")</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="text-muted mb-3">本月結餘</div>
+                <h3 class="fw-bold mb-0 @(statistics.NetAmount >= 0 ? "text-success" : "text-danger")">
+                    @statistics.NetAmount.ToString("+ #,##0;- #,##0;0")
+                </h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 三欄版面 -->
+<div class="row g-4">
+
+    <!-- 收支圓餅圖 -->
+    <div class="col-lg-3">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">本月支出分析</h5>
+            </div>
+            <div class="card-body">
+                @if (statistics.ExpenseCategories.Any())
+                {
+                    <div class="expense-chart-container">
+                        <canvas id="expensePieChart"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-5">本月尚無支出紀錄</div>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">本月收入分析</h5>
+            </div>
+            <div class="card-body">
+                @if (statistics.IncomeCategories.Any())
+                {
+                    <div class="expense-chart-container">
+                        <canvas id="incomePieChart"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-5">本月尚無收入紀錄</div>
+                }
+            </div>
+        </div>
+    </div>
+    <!-- 快速記帳、最近五筆 -->
+    <div class="col-lg-6">
+
+        <!-- 快速記帳 -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                @using (Html.BeginForm("CreateTransaction", "Home", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">快速記帳</h5>
+                        <div class="btn-group w-25" role="group">
+                            <input type="radio" class="btn-check" name="TransactionType" id="incomeType" value="Income" checked>
+                            <label class="btn btn-outline-success" for="incomeType">收入</label>
+
+                            <input type="radio" class="btn-check" name="TransactionType" id="expenseType" value="Expense">
+                            <label class="btn btn-outline-danger" for="expenseType">支出</label>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">所屬資產</label>
+                            <select name="WalletId" class="form-select" required>
+                                <option value="">請選擇資產</option>
+                                @foreach (var wallet in editor.WalletOptions)
+                                {
+                                    <option value="@wallet.Value">@wallet.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">交易名稱</label>
+                            <input type="text" name="Title" class="form-control" placeholder="例如：午餐、薪水" maxlength="100" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">金額</label>
+                            <input type="number" name="Amount" class="form-control" min="0.01" step="0.01" placeholder="輸入金額" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">交易類別</label>
+                            <select id="CategoryId" name="CategoryId" class="form-select" required>
+                                <option value="">請選擇類別</option>
+                                @foreach (var category in editor.CategoryOptions)
+                                {
+                                    <option value="@category.Value" data-group="@category.Group?.Name">@category.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">交易日期</label>
+                            <input type="date" name="TransactionDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">備註</label>
+                            <input type="text" name="Note" class="form-control" maxlength="500" placeholder="選填">
+                        </div>
+                    </div>
+
+                    <div class="text-end mt-3">
+                        <button type="submit" class="btn btn-primary px-4">新增收支</button>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- 最近五筆 -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">最近五筆收支</h5>
+                    <a asp-controller="Transaction" asp-action="Index" class="text-decoration-none">查看全部 →</a>
+                </div>
+
+                @if (transaction.RecentTransactions.Any())
+                {
+                    @foreach (var item in transaction.RecentTransactions)
+                    {
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <div>
+                                <div class="fw-semibold">@item.Title</div>
+                                <div class="small text-muted">
+                                    @item.TransactionDate.ToString("yyyy/MM/dd") · @item.CategoryName · @item.WalletName
+                                </div>
+                            </div>
+
+                            <div class="fw-semibold @(item.TransactionType == "Income" ? "text-success" : "text-danger")">
+                                @(item.TransactionType == "Income" ? "+" : "-")@item.Amount.ToString("N0")
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        目前還沒有收支紀錄
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- 常用功能 -->
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <h5 class="mb-3">常用功能</h5>
+
+                <a asp-controller="Wallet" asp-action="Index" class="home-link">
+                    <span>我的錢包</span>
+                    <span>→</span>
+                </a>
+
+                <a asp-controller="Transaction" asp-action="Index" class="home-link">
+                    <span>收支紀錄</span>
+                    <span>→</span>
+                </a>
+
+                <a asp-controller="Statistics" asp-action="Index" class="home-link">
+                    <span>收支統計</span>
+                    <span>→</span>
+                </a>
+
+                <a asp-controller="TransactionCategory" asp-action="Index" class="home-link">
+                    <span>類別管理</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        $(function() {
+            // 收入、支出類別切換
+            var categorySelect = $("#CategoryId");
+
+            function updateCategories() {
+                var type = $("input[name='TransactionType']:checked").val();
+                var groupName = type === "Income" ? "收入" : "支出";
+
+                categorySelect.find("option").each(function() {
+                    var option = $(this);
+                    var group = option.data("group");
+
+                    if (!option.val()) {
+                        option.prop("hidden", false);
+                    } else {
+                        option.prop("hidden", group !== groupName);
+                    }
+                });
+
+                categorySelect.val("");
+            }
+
+            $("input[name='TransactionType']").on("change", updateCategories);
+            updateCategories();
+
+            // 本月支出圓餅圖
+            var pieCanvas = document.getElementById("expensePieChart");
+
+            if (pieCanvas) {
+                if (typeof Chart === "undefined") {
+                    console.error("Chart.js 載入失敗");
+                    return;
+                }
+                new Chart(pieCanvas, {
+                    type: "doughnut",
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statistics.ExpenseCategories.Select(item => item.CategoryName))),
+                        datasets: [{
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statistics.ExpenseCategories.Select(item => item.TotalAmount))),
+                            borderWidth: 2,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: "bottom"
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ": NT$ " + Number(context.raw).toLocaleString("zh-TW");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            var incomeCanvas = document.getElementById("incomePieChart");
+
+            if (incomeCanvas) {
+                new Chart(incomeCanvas, {
+                    type: "doughnut",
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statistics.IncomeCategories.Select(item => item.CategoryName))),
+                        datasets: [{
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statistics.IncomeCategories.Select(item => item.TotalAmount))),
+                            borderWidth: 2,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: "bottom" },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ": NT$ " + Number(context.raw).toLocaleString("zh-TW");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}
+
+<style>
+    .expense-chart-container {
+        position: relative;
+        width: 100%;
+        height: 280px;
+    }
+
+    .home-link {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 12px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        background: #f8f9fa;
+        color: #333;
+        text-decoration: none;
+        transition: background 0.2s;
+    }
+
+        .home-link:hover {
+            background: #e9ecef;
+            color: #0d6efd;
+        }
+</style>

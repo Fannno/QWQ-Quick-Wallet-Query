@@ -26,5 +26,15 @@
         /// 顯示餘額
         /// </summary>
         public decimal DisplayBalance { get; set; }
+
+        /// <summary>
+        /// 最近五筆收支紀錄
+        /// </summary>
+        public List<TransactionListItemViewModel> RecentTransactions { get; set; } = new List<TransactionListItemViewModel>();
+
+        /// <summary>
+        /// 快速記帳表單
+        /// </summary>
+        public TransactionEditorViewModel TransactionEditor { get; set; } = new TransactionEditorViewModel();
     }
 }
